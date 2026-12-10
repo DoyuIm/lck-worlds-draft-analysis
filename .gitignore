@@ -1,0 +1,23 @@
+# Secrets
+.env
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local data (실제 경기 데이터는 약관 확인 전까지 커밋하지 않음)
+data/*
+!data/.gitkeep
+*.sqlite
+*.db
+logs/*
+!logs/.gitkeep
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
