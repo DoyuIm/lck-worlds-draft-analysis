@@ -102,6 +102,56 @@ CREATE TABLE IF NOT EXISTS validation_issue (
 );
 """
 
+# 집계용 뷰. 정의가 바뀔 수 있으므로 연결할 때마다 다시 만든다 (D-004).
+# 대회 구분: 이름이 "LCK Cup"을 포함하면 LCK Cup, "LCK"로 시작하면 LCK(정규 시즌), "Worlds"로 시작하면 Worlds.
+# 지역 구분: GRID 팀 정보에는 지역 필드가 없다. 수집한 LCK·LCK Cup 대회에 나온 팀을 LCK 팀으로 본다.
+VIEWS = """
+DROP VIEW IF EXISTS v_team_draft;
+DROP VIEW IF EXISTS v_team_game;
+DROP VIEW IF EXISTS v_lck_team;
+DROP VIEW IF EXISTS v_tournament;
+
+CREATE VIEW v_tournament AS
+SELECT tournament_id, name,
+       CASE WHEN name LIKE '%LCK Cup%' THEN 'LCK Cup'
+            WHEN name LIKE 'LCK%'      THEN 'LCK'
+            WHEN name LIKE 'Worlds%'   THEN 'Worlds'
+            ELSE 'other' END AS league
+FROM tournament;
+
+CREATE VIEW v_lck_team AS
+SELECT DISTINCT st.team_id
+FROM series_team st
+JOIN series s USING (series_id)
+JOIN v_tournament t USING (tournament_id)
+WHERE t.league IN ('LCK', 'LCK Cup');
+
+-- 끝난 세트에서 팀마다 한 줄: 집계의 분모.
+CREATE VIEW v_team_game AS
+SELECT g.game_id, s.series_id, t.tournament_id, t.name AS tournament, t.league, s.stage,
+       g.seq AS game_seq, g.patch,
+       gt.team_id, gt.name AS team, gt.side, gt.won,
+       ot.team_id AS opp_id, ot.name AS opp,
+       CASE WHEN ot.team_id IN (SELECT team_id FROM v_lck_team) THEN 'LCK' ELSE '타 지역' END AS opp_region
+FROM game g
+JOIN series s USING (series_id)
+JOIN v_tournament t USING (tournament_id)
+JOIN game_team gt ON gt.game_id = g.game_id
+JOIN game_team ot ON ot.game_id = g.game_id AND ot.team_id <> gt.team_id
+WHERE g.finished = 1;
+
+-- 분자: 팀이 고른 챔피언(pick), 팀이 밴한 챔피언(ban), 상대가 이 팀을 상대로 밴한 챔피언(banned_against).
+CREATE VIEW v_team_draft AS
+SELECT tg.*, 'pick' AS kind, d.champion, d.seq AS draft_seq
+FROM v_team_game tg JOIN draft_action d ON d.game_id = tg.game_id AND d.team_id = tg.team_id AND d.type = 'pick'
+UNION ALL
+SELECT tg.*, 'ban', d.champion, d.seq
+FROM v_team_game tg JOIN draft_action d ON d.game_id = tg.game_id AND d.team_id = tg.team_id AND d.type = 'ban'
+UNION ALL
+SELECT tg.*, 'banned_against', d.champion, d.seq
+FROM v_team_game tg JOIN draft_action d ON d.game_id = tg.game_id AND d.team_id = tg.opp_id AND d.type = 'ban';
+"""
+
 
 def connect(path: str | os.PathLike | None = None) -> sqlite3.Connection:
     path = Path(path or os.environ.get("DB_PATH") or DEFAULT_DB)
@@ -113,6 +163,7 @@ def connect(path: str | os.PathLike | None = None) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
     _migrate(conn)
+    conn.executescript(VIEWS)
     return conn
 
 

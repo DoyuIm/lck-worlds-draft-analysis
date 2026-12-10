@@ -79,4 +79,4 @@ D-004: 집계는 SQL 뷰(`v_team_draft`)로 만들고 화면과 테스트가 같
 
 - [NEEDS CLARIFICATION: LCK 2026의 "플레이오프"를 Split 3 Regional Championship으로 볼지, Road to MSI도 포함할지]
 - [NEEDS CLARIFICATION: 2026 시즌 LCK·월즈가 피어리스 드래프트였는지 공식 규정으로 확인 (데이터상 재사용 0건)]
-- [NEEDS CLARIFICATION: GRID 팀 정보에 지역 필드가 있는지]
+- ~~GRID 팀 정보에 지역 필드가 있는지~~ → 없음 (Central Data `Team` 타입 확인, 2026-12-10). 수집한 LCK·LCK Cup에 나온 팀을 LCK로 판정한다 (LOL-6). LPL·LEC 등 세부 지역이 필요하면 D-003의 수동 매핑을 쓴다.
