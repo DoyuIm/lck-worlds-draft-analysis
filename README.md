@@ -34,14 +34,15 @@ LCK 전 팀의 밴픽을 정리하고, 같은 해 월즈에 진출한 LCK 팀들
 - 대안: Oracle's Elixir (LCK 정규시즌 데이터가 부족할 경우)
 - 두 출처를 섞어 쓰면 세트마다 출처를 기록하고 README에 구분해 적습니다.
 
-## 구조 (예정)
+## 구조
 
 ```
-src/collect.py     # 데이터 수집, 원본 응답 보관
-src/transform.py   # 정제, upsert
-src/validate.py    # 원본 대조, 누락 로그
-app.py             # Streamlit 화면
-tests/fixtures/    # 테스트용 가상 데이터
+src/probe.py       # 조회 범위 확인 (대회·시리즈 수, 밴픽 필드 유무)
+src/collect.py     # 대회 단위 수집 → SQLite
+src/transform.py   # 정제·upsert, 원본 대조·누락 검증
+src/db.py          # 스키마 (자연키 + upsert로 중복 저장 방지)
+app.py             # Streamlit 경기 리뷰 화면
+tests/             # 가상 데이터 기반 테스트
 ```
 
 ## 실행 방법
@@ -50,7 +51,20 @@ tests/fixtures/    # 테스트용 가상 데이터
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # API 키 입력
+
+python -m src.probe --year 2026              # 조회 가능 범위 확인
+python -m src.collect --tournament 831629    # 예: Worlds 2026 수집
+streamlit run app.py                         # 경기 리뷰 화면
+pytest                                       # 가상 데이터 테스트
 ```
+
+### 경기 리뷰 화면
+
+대회·팀·시리즈를 고르면 다음을 보여줍니다.
+
+- 시리즈 스코어와 검증 결과 (시리즈 스코어 ↔ 세트 승패, 밴픽 수, 누락 항목)
+- 세트별 패치·경기 시간·진영·승리 팀·킬 스코어
+- 세트 상세: 팀별 킬·골드·포탑·억제기·드래곤(원소별)·바론·전령·유충, 페이즈별 밴, 픽 순서와 선수, 선수별 K/D/A·골드, 밴픽 전체 순서
 
 ## 데이터·공개 범위
 
@@ -61,4 +75,4 @@ cp .env.example .env   # API 키 입력
 
 | 날짜 | 대회 | 출처 | 수집 세트 | 원본 대조 통과 | 누락 건수 | 조회 못한 범위 |
 |---|---|---|---|---|---|---|
-| - | - | - | - | - | - | - |
+| 2026-12-10 | Worlds 2026 | GRID | 46 시리즈 / 98 세트 | 46 / 46 시리즈 | 4건 (MVK Esports 2·3세트: 선수 6명 표기, 1명 챔피언 없음) | 없음 |
