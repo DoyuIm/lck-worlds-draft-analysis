@@ -62,13 +62,15 @@ def store_series(
 ) -> dict:
     """시리즈 1개를 저장하고 요약(세트 수, 이슈 수)을 돌려줍니다."""
     sid = str(series_meta["id"])
+    stage = (series_meta.get("tournament") or {}).get("name")
     with conn:
         upsert(conn, "tournament", {"tournament_id": str(tournament["id"]), "name": tournament["name"]},
                ("tournament_id",))
         issues = Issues(conn, sid)
 
         if not state:
-            upsert(conn, "series", {"series_id": sid, "tournament_id": str(tournament["id"]), "format": None,
+            upsert(conn, "series", {"series_id": sid, "tournament_id": str(tournament["id"]), "stage": stage,
+                                    "format": None,
                                     "scheduled_at": series_meta.get("startTimeScheduled"), "started_at": None,
                                     "finished": None}, ("series_id",))
             issues.add(0, "seriesState", "unavailable", "Series State 응답 없음")
@@ -78,7 +80,7 @@ def store_series(
         upsert(conn, "raw_series", {"series_id": sid, "fetched_at": _now(),
                                     "payload_sha256": hashlib.sha256(payload.encode()).hexdigest(),
                                     "payload": payload}, ("series_id",))
-        upsert(conn, "series", {"series_id": sid, "tournament_id": str(tournament["id"]),
+        upsert(conn, "series", {"series_id": sid, "tournament_id": str(tournament["id"]), "stage": stage,
                                 "format": state.get("format"),
                                 "scheduled_at": series_meta.get("startTimeScheduled"),
                                 "started_at": state.get("startedAt"),
@@ -97,7 +99,12 @@ def store_series(
         for g in games:
             _store_game(conn, sid, g, issues)
 
-        _validate_series(teams, games, issues)
+        if not state.get("finished"):
+            # 원본이 끝나지 않은 시리즈: 승자·스코어 대조 대신 미종료로 기록
+            issues.add(0, "finished", "series_not_finished",
+                       f"원본 미종료, 종료된 세트 {len(games)}개만 저장")
+        else:
+            _validate_series(teams, games, issues)
         n_issues = conn.execute("SELECT COUNT(*) FROM validation_issue WHERE series_id=?", (sid,)).fetchone()[0]
     return {"series_id": sid, "games": len(games), "issues": n_issues}
 
