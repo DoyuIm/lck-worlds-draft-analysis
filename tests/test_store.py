@@ -73,3 +73,36 @@ def test_parse_duration():
     assert parse_duration("PT31M25.011S") == pytest.approx(1885.011)
     assert parse_duration("PT1H2M3S") == 3723
     assert parse_duration(None) is None
+
+
+def test_stage_is_stored_from_series_meta(conn):
+    meta = {**FIXTURE["series"], "tournament": {"id": "child", "name": "가상 대회 2026 (Playoffs)"}}
+    store_series(conn, FIXTURE["tournament"], meta, FIXTURE["state"])
+    assert conn.execute("SELECT stage FROM series").fetchone()[0] == "가상 대회 2026 (Playoffs)"
+
+
+def test_migration_adds_stage_to_old_db(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "old.sqlite"
+    old = sqlite3.connect(path)
+    old.execute("CREATE TABLE series (series_id TEXT PRIMARY KEY, tournament_id TEXT NOT NULL, format TEXT, "
+                "scheduled_at TEXT, started_at TEXT, finished INTEGER)")
+    old.execute("INSERT INTO series VALUES ('s1', 't1', NULL, NULL, NULL, 1)")
+    old.commit()
+    old.close()
+    conn = connect(path)
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(series)")}
+    assert "stage" in cols
+    assert conn.execute("SELECT COUNT(*) FROM series").fetchone()[0] == 1
+
+
+def test_unfinished_series_is_logged_as_not_finished(conn):
+    state = copy.deepcopy(FIXTURE["state"])
+    state["finished"] = False
+    state["games"][2]["finished"] = False
+    state["teams"][0]["won"] = False
+    summary = store(conn, state)
+    issues = {(r[0], r[1]) for r in conn.execute("SELECT field, issue FROM validation_issue")}
+    assert issues == {("finished", "series_not_finished")}
+    assert summary["games"] == 2

@@ -107,7 +107,7 @@ query($tid: ID!, $after: Cursor) {
   ) {
     totalCount
     pageInfo { hasNextPage endCursor }
-    edges { node { id startTimeScheduled teams { baseInfo { name } } } }
+    edges { node { id startTimeScheduled tournament { id name } teams { baseInfo { name } } } }
   }
 }
 """

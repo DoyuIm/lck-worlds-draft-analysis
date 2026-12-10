@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS tournament (
 CREATE TABLE IF NOT EXISTS series (
     series_id      TEXT PRIMARY KEY,
     tournament_id  TEXT NOT NULL REFERENCES tournament(tournament_id),
+    stage          TEXT,
     format         TEXT,
     scheduled_at   TEXT,
     started_at     TEXT,
@@ -111,7 +112,16 @@ def connect(path: str | os.PathLike | None = None) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
+    _migrate(conn)
     return conn
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """기존 DB에 새 컬럼을 추가합니다 (이미 있으면 건너뜀)."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(series)")}
+    if "stage" not in cols:
+        conn.execute("ALTER TABLE series ADD COLUMN stage TEXT")
+        conn.commit()
 
 
 def upsert(conn: sqlite3.Connection, table: str, row: dict, keys: tuple[str, ...]) -> None:
