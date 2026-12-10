@@ -1,0 +1,75 @@
+"""가상 데이터로 중복 저장 방지와 검증 로그를 확인합니다."""
+
+import copy
+import json
+from pathlib import Path
+
+import pytest
+
+from src.db import connect
+from src.transform import parse_duration, store_series
+
+FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "series_fake.json").read_text())
+TABLES = ["tournament", "series", "series_team", "game", "game_team", "game_team_objective",
+          "game_player", "draft_action", "raw_series", "validation_issue"]
+
+
+@pytest.fixture
+def conn(tmp_path):
+    return connect(tmp_path / "test.sqlite")
+
+
+def counts(conn):
+    return {t: conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in TABLES}
+
+
+def store(conn, state):
+    return store_series(conn, FIXTURE["tournament"], FIXTURE["series"], state)
+
+
+def test_storing_twice_does_not_add_rows(conn):
+    store(conn, FIXTURE["state"])
+    first = counts(conn)
+    store(conn, FIXTURE["state"])
+    assert counts(conn) == first
+    assert first["game"] == 3 and first["draft_action"] == 60 and first["game_player"] == 30
+
+
+def test_clean_series_has_no_issues(conn):
+    assert store(conn, FIXTURE["state"])["issues"] == 0
+
+
+def test_stored_score_matches_source(conn):
+    store(conn, FIXTURE["state"])
+    rows = dict(conn.execute("SELECT team_id, score FROM series_team").fetchall())
+    assert rows == {"t1": 2, "t2": 1}
+    wins = dict(conn.execute("SELECT team_id, COUNT(*) FROM game_team WHERE won=1 GROUP BY team_id").fetchall())
+    assert wins == rows
+
+
+def test_missing_values_are_logged_not_filled(conn):
+    state = copy.deepcopy(FIXTURE["state"])
+    state["games"][0]["titleVersion"] = None
+    state["games"][1]["draftActions"].pop()
+    state["teams"][0]["score"] = 3
+    store(conn, state)
+    assert conn.execute("SELECT patch FROM game WHERE seq=1").fetchone()[0] is None
+    issues = {(r[0], r[1], r[2]) for r in conn.execute("SELECT game_seq, field, issue FROM validation_issue")}
+    assert (1, "titleVersion", "missing") in issues
+    assert (2, "draftActions", "unexpected_count") in issues
+    assert (0, "score[Team Alpha]", "mismatch") in issues
+
+
+def test_refetch_clears_resolved_issues(conn):
+    bad = copy.deepcopy(FIXTURE["state"])
+    bad["games"][0]["titleVersion"] = None
+    store(conn, bad)
+    assert counts(conn)["validation_issue"] == 1
+    store(conn, FIXTURE["state"])
+    assert counts(conn)["validation_issue"] == 0
+
+
+def test_parse_duration():
+    assert parse_duration("PT31M25.011S") == pytest.approx(1885.011)
+    assert parse_duration("PT1H2M3S") == 3723
+    assert parse_duration(None) is None

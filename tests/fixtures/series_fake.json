@@ -1,0 +1,1137 @@
+{
+ "tournament": {
+  "id": "fake-t",
+  "name": "가상 대회 2026"
+ },
+ "series": {
+  "id": "fake-1",
+  "startTimeScheduled": "2026-01-01T00:00:00Z"
+ },
+ "state": {
+  "id": "fake-1",
+  "format": "best-of-3",
+  "started": true,
+  "finished": true,
+  "startedAt": "2026-01-01T00:00:00Z",
+  "teams": [
+   {
+    "id": "t1",
+    "name": "Team Alpha",
+    "won": true,
+    "score": 2
+   },
+   {
+    "id": "t2",
+    "name": "Team Beta",
+    "won": false,
+    "score": 1
+   }
+  ],
+  "games": [
+   {
+    "id": "g1",
+    "sequenceNumber": 1,
+    "finished": true,
+    "startedAt": "2026-01-01T00:00:00Z",
+    "duration": "PT30M5S",
+    "titleVersion": {
+     "name": "16.1"
+    },
+    "teams": [
+     {
+      "id": "t1",
+      "name": "Team Alpha",
+      "side": "blue",
+      "won": true,
+      "kills": 10,
+      "deaths": 5,
+      "netWorth": 60000,
+      "structuresDestroyed": 8,
+      "objectives": [
+       {
+        "type": "slayDragon",
+        "completionCount": 2
+       },
+       {
+        "type": "slayBaron",
+        "completionCount": 1
+       }
+      ],
+      "players": [
+       {
+        "id": "t1p1",
+        "name": "Team1",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S1-Champ07"
+        }
+       },
+       {
+        "id": "t1p2",
+        "name": "Team2",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S1-Champ10"
+        }
+       },
+       {
+        "id": "t1p3",
+        "name": "Team3",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S1-Champ11"
+        }
+       },
+       {
+        "id": "t1p4",
+        "name": "Team4",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S1-Champ18"
+        }
+       },
+       {
+        "id": "t1p5",
+        "name": "Team5",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S1-Champ19"
+        }
+       }
+      ]
+     },
+     {
+      "id": "t2",
+      "name": "Team Beta",
+      "side": "red",
+      "won": false,
+      "kills": 10,
+      "deaths": 5,
+      "netWorth": 60000,
+      "structuresDestroyed": 8,
+      "objectives": [
+       {
+        "type": "slayDragon",
+        "completionCount": 2
+       },
+       {
+        "type": "slayBaron",
+        "completionCount": 1
+       }
+      ],
+      "players": [
+       {
+        "id": "t2p1",
+        "name": "Team1",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S1-Champ08"
+        }
+       },
+       {
+        "id": "t2p2",
+        "name": "Team2",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S1-Champ09"
+        }
+       },
+       {
+        "id": "t2p3",
+        "name": "Team3",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S1-Champ12"
+        }
+       },
+       {
+        "id": "t2p4",
+        "name": "Team4",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S1-Champ17"
+        }
+       },
+       {
+        "id": "t2p5",
+        "name": "Team5",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S1-Champ20"
+        }
+       }
+      ]
+     }
+    ],
+    "draftActions": [
+     {
+      "sequenceNumber": "1",
+      "type": "ban",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S1-Champ01"
+      }
+     },
+     {
+      "sequenceNumber": "2",
+      "type": "ban",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S1-Champ02"
+      }
+     },
+     {
+      "sequenceNumber": "3",
+      "type": "ban",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S1-Champ03"
+      }
+     },
+     {
+      "sequenceNumber": "4",
+      "type": "ban",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S1-Champ04"
+      }
+     },
+     {
+      "sequenceNumber": "5",
+      "type": "ban",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S1-Champ05"
+      }
+     },
+     {
+      "sequenceNumber": "6",
+      "type": "ban",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S1-Champ06"
+      }
+     },
+     {
+      "sequenceNumber": "7",
+      "type": "pick",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S1-Champ07"
+      }
+     },
+     {
+      "sequenceNumber": "8",
+      "type": "pick",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S1-Champ08"
+      }
+     },
+     {
+      "sequenceNumber": "9",
+      "type": "pick",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S1-Champ09"
+      }
+     },
+     {
+      "sequenceNumber": "10",
+      "type": "pick",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S1-Champ10"
+      }
+     },
+     {
+      "sequenceNumber": "11",
+      "type": "pick",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S1-Champ11"
+      }
+     },
+     {
+      "sequenceNumber": "12",
+      "type": "pick",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S1-Champ12"
+      }
+     },
+     {
+      "sequenceNumber": "13",
+      "type": "ban",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S1-Champ13"
+      }
+     },
+     {
+      "sequenceNumber": "14",
+      "type": "ban",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S1-Champ14"
+      }
+     },
+     {
+      "sequenceNumber": "15",
+      "type": "ban",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S1-Champ15"
+      }
+     },
+     {
+      "sequenceNumber": "16",
+      "type": "ban",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S1-Champ16"
+      }
+     },
+     {
+      "sequenceNumber": "17",
+      "type": "pick",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S1-Champ17"
+      }
+     },
+     {
+      "sequenceNumber": "18",
+      "type": "pick",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S1-Champ18"
+      }
+     },
+     {
+      "sequenceNumber": "19",
+      "type": "pick",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S1-Champ19"
+      }
+     },
+     {
+      "sequenceNumber": "20",
+      "type": "pick",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S1-Champ20"
+      }
+     }
+    ]
+   },
+   {
+    "id": "g2",
+    "sequenceNumber": 2,
+    "finished": true,
+    "startedAt": "2026-01-01T00:00:00Z",
+    "duration": "PT30M5S",
+    "titleVersion": {
+     "name": "16.1"
+    },
+    "teams": [
+     {
+      "id": "t1",
+      "name": "Team Alpha",
+      "side": "red",
+      "won": false,
+      "kills": 10,
+      "deaths": 5,
+      "netWorth": 60000,
+      "structuresDestroyed": 8,
+      "objectives": [
+       {
+        "type": "slayDragon",
+        "completionCount": 2
+       },
+       {
+        "type": "slayBaron",
+        "completionCount": 1
+       }
+      ],
+      "players": [
+       {
+        "id": "t1p1",
+        "name": "Team1",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S2-Champ07"
+        }
+       },
+       {
+        "id": "t1p2",
+        "name": "Team2",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S2-Champ10"
+        }
+       },
+       {
+        "id": "t1p3",
+        "name": "Team3",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S2-Champ11"
+        }
+       },
+       {
+        "id": "t1p4",
+        "name": "Team4",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S2-Champ18"
+        }
+       },
+       {
+        "id": "t1p5",
+        "name": "Team5",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S2-Champ19"
+        }
+       }
+      ]
+     },
+     {
+      "id": "t2",
+      "name": "Team Beta",
+      "side": "blue",
+      "won": true,
+      "kills": 10,
+      "deaths": 5,
+      "netWorth": 60000,
+      "structuresDestroyed": 8,
+      "objectives": [
+       {
+        "type": "slayDragon",
+        "completionCount": 2
+       },
+       {
+        "type": "slayBaron",
+        "completionCount": 1
+       }
+      ],
+      "players": [
+       {
+        "id": "t2p1",
+        "name": "Team1",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S2-Champ08"
+        }
+       },
+       {
+        "id": "t2p2",
+        "name": "Team2",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S2-Champ09"
+        }
+       },
+       {
+        "id": "t2p3",
+        "name": "Team3",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S2-Champ12"
+        }
+       },
+       {
+        "id": "t2p4",
+        "name": "Team4",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S2-Champ17"
+        }
+       },
+       {
+        "id": "t2p5",
+        "name": "Team5",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S2-Champ20"
+        }
+       }
+      ]
+     }
+    ],
+    "draftActions": [
+     {
+      "sequenceNumber": "1",
+      "type": "ban",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S2-Champ01"
+      }
+     },
+     {
+      "sequenceNumber": "2",
+      "type": "ban",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S2-Champ02"
+      }
+     },
+     {
+      "sequenceNumber": "3",
+      "type": "ban",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S2-Champ03"
+      }
+     },
+     {
+      "sequenceNumber": "4",
+      "type": "ban",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S2-Champ04"
+      }
+     },
+     {
+      "sequenceNumber": "5",
+      "type": "ban",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S2-Champ05"
+      }
+     },
+     {
+      "sequenceNumber": "6",
+      "type": "ban",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S2-Champ06"
+      }
+     },
+     {
+      "sequenceNumber": "7",
+      "type": "pick",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S2-Champ07"
+      }
+     },
+     {
+      "sequenceNumber": "8",
+      "type": "pick",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S2-Champ08"
+      }
+     },
+     {
+      "sequenceNumber": "9",
+      "type": "pick",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S2-Champ09"
+      }
+     },
+     {
+      "sequenceNumber": "10",
+      "type": "pick",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S2-Champ10"
+      }
+     },
+     {
+      "sequenceNumber": "11",
+      "type": "pick",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S2-Champ11"
+      }
+     },
+     {
+      "sequenceNumber": "12",
+      "type": "pick",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S2-Champ12"
+      }
+     },
+     {
+      "sequenceNumber": "13",
+      "type": "ban",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S2-Champ13"
+      }
+     },
+     {
+      "sequenceNumber": "14",
+      "type": "ban",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S2-Champ14"
+      }
+     },
+     {
+      "sequenceNumber": "15",
+      "type": "ban",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S2-Champ15"
+      }
+     },
+     {
+      "sequenceNumber": "16",
+      "type": "ban",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S2-Champ16"
+      }
+     },
+     {
+      "sequenceNumber": "17",
+      "type": "pick",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S2-Champ17"
+      }
+     },
+     {
+      "sequenceNumber": "18",
+      "type": "pick",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S2-Champ18"
+      }
+     },
+     {
+      "sequenceNumber": "19",
+      "type": "pick",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S2-Champ19"
+      }
+     },
+     {
+      "sequenceNumber": "20",
+      "type": "pick",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S2-Champ20"
+      }
+     }
+    ]
+   },
+   {
+    "id": "g3",
+    "sequenceNumber": 3,
+    "finished": true,
+    "startedAt": "2026-01-01T00:00:00Z",
+    "duration": "PT30M5S",
+    "titleVersion": {
+     "name": "16.1"
+    },
+    "teams": [
+     {
+      "id": "t1",
+      "name": "Team Alpha",
+      "side": "blue",
+      "won": true,
+      "kills": 10,
+      "deaths": 5,
+      "netWorth": 60000,
+      "structuresDestroyed": 8,
+      "objectives": [
+       {
+        "type": "slayDragon",
+        "completionCount": 2
+       },
+       {
+        "type": "slayBaron",
+        "completionCount": 1
+       }
+      ],
+      "players": [
+       {
+        "id": "t1p1",
+        "name": "Team1",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S3-Champ07"
+        }
+       },
+       {
+        "id": "t1p2",
+        "name": "Team2",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S3-Champ10"
+        }
+       },
+       {
+        "id": "t1p3",
+        "name": "Team3",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S3-Champ11"
+        }
+       },
+       {
+        "id": "t1p4",
+        "name": "Team4",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S3-Champ18"
+        }
+       },
+       {
+        "id": "t1p5",
+        "name": "Team5",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S3-Champ19"
+        }
+       }
+      ]
+     },
+     {
+      "id": "t2",
+      "name": "Team Beta",
+      "side": "red",
+      "won": false,
+      "kills": 10,
+      "deaths": 5,
+      "netWorth": 60000,
+      "structuresDestroyed": 8,
+      "objectives": [
+       {
+        "type": "slayDragon",
+        "completionCount": 2
+       },
+       {
+        "type": "slayBaron",
+        "completionCount": 1
+       }
+      ],
+      "players": [
+       {
+        "id": "t2p1",
+        "name": "Team1",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S3-Champ08"
+        }
+       },
+       {
+        "id": "t2p2",
+        "name": "Team2",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S3-Champ09"
+        }
+       },
+       {
+        "id": "t2p3",
+        "name": "Team3",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S3-Champ12"
+        }
+       },
+       {
+        "id": "t2p4",
+        "name": "Team4",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S3-Champ17"
+        }
+       },
+       {
+        "id": "t2p5",
+        "name": "Team5",
+        "kills": 2,
+        "deaths": 1,
+        "killAssistsGiven": 3,
+        "netWorth": 12000,
+        "character": {
+         "name": "S3-Champ20"
+        }
+       }
+      ]
+     }
+    ],
+    "draftActions": [
+     {
+      "sequenceNumber": "1",
+      "type": "ban",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S3-Champ01"
+      }
+     },
+     {
+      "sequenceNumber": "2",
+      "type": "ban",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S3-Champ02"
+      }
+     },
+     {
+      "sequenceNumber": "3",
+      "type": "ban",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S3-Champ03"
+      }
+     },
+     {
+      "sequenceNumber": "4",
+      "type": "ban",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S3-Champ04"
+      }
+     },
+     {
+      "sequenceNumber": "5",
+      "type": "ban",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S3-Champ05"
+      }
+     },
+     {
+      "sequenceNumber": "6",
+      "type": "ban",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S3-Champ06"
+      }
+     },
+     {
+      "sequenceNumber": "7",
+      "type": "pick",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S3-Champ07"
+      }
+     },
+     {
+      "sequenceNumber": "8",
+      "type": "pick",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S3-Champ08"
+      }
+     },
+     {
+      "sequenceNumber": "9",
+      "type": "pick",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S3-Champ09"
+      }
+     },
+     {
+      "sequenceNumber": "10",
+      "type": "pick",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S3-Champ10"
+      }
+     },
+     {
+      "sequenceNumber": "11",
+      "type": "pick",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S3-Champ11"
+      }
+     },
+     {
+      "sequenceNumber": "12",
+      "type": "pick",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S3-Champ12"
+      }
+     },
+     {
+      "sequenceNumber": "13",
+      "type": "ban",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S3-Champ13"
+      }
+     },
+     {
+      "sequenceNumber": "14",
+      "type": "ban",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S3-Champ14"
+      }
+     },
+     {
+      "sequenceNumber": "15",
+      "type": "ban",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S3-Champ15"
+      }
+     },
+     {
+      "sequenceNumber": "16",
+      "type": "ban",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S3-Champ16"
+      }
+     },
+     {
+      "sequenceNumber": "17",
+      "type": "pick",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S3-Champ17"
+      }
+     },
+     {
+      "sequenceNumber": "18",
+      "type": "pick",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S3-Champ18"
+      }
+     },
+     {
+      "sequenceNumber": "19",
+      "type": "pick",
+      "drafter": {
+       "id": "t1"
+      },
+      "draftable": {
+       "name": "S3-Champ19"
+      }
+     },
+     {
+      "sequenceNumber": "20",
+      "type": "pick",
+      "drafter": {
+       "id": "t2"
+      },
+      "draftable": {
+       "name": "S3-Champ20"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}
