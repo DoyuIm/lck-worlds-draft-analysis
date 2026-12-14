@@ -1,5 +1,7 @@
 # **연구 계획서 · LCK·월즈 밴픽 비교 분석**
 
+[![tests](https://github.com/DoyuIm/lck-worlds-draft-analysis/actions/workflows/test.yml/badge.svg)](https://github.com/DoyuIm/lck-worlds-draft-analysis/actions/workflows/test.yml)
+
 ---
 
 **프로젝트명: LCK 정규 시즌과 월즈 국제전의 챔피언 밴픽 비교 분석**
@@ -100,6 +102,7 @@ pytest                                       # 가상 데이터 테스트
 
 ## 평가
 
+- **자동 테스트:** PR과 main push마다 GitHub Actions가 `pytest`를 돌린다 (`.github/workflows/test.yml`). 테스트는 가상 데이터만 쓰므로 API 키·실데이터 없이 실행된다.
 - **재수집 불변:** 같은 대회를 두 번 수집해도 모든 테이블의 행 수와 집계 값이 같다 (`tests/test_store.py`).
 - **원본 대조:** 시리즈 스코어 ↔ 세트별 승리 수, 세트당 밴 10·픽 10, 한 세트 안 챔피언 중복 여부. 원본이 끝나지 않은 시리즈는 대조 대신 `series_not_finished`로 기록한다. 종료된 best-of-N 시리즈에서 과반 승리 팀이 없으면(예: Bo3 1:1) 마지막 세트가 빠진 것으로 보고 `series_incomplete`로 기록한다.
 - **집계 분자·분모:** 분모는 조건에 맞는 끝난 세트 수, 분자는 그 세트 중 해당 챔피언이 픽·밴된 세트 수다. 가상 데이터로 대회 분리, 진영 필터, 상대 지역, 미종료 세트 제외를 확인한다 (`tests/test_aggregate.py`).
@@ -143,6 +146,7 @@ src/transform.py   # 정제·upsert, 원본 대조·누락 검증
 src/db.py          # 스키마 (자연키 + upsert로 중복 저장 방지), 집계 뷰
 src/aggregate.py   # 대회·팀·진영별 픽밴 집계, 메타 기준선, 픽 순서, LCK→월즈 유지/신규 챔피언
 src/revalidate.py  # 저장된 원본으로 검증 재실행
+.github/workflows/ # GitHub Actions (PR·main push마다 pytest)
 app.py             # Streamlit 경기 리뷰 화면
 pages/             # Streamlit 추가 화면 (LCK vs 월즈 비교)
 tests/             # 가상 데이터 기반 테스트
