@@ -67,7 +67,7 @@ Riot Games Open Access powered by GRID의 공식 경기 데이터로 LCK 2026 �
 
 | | 1. 수집·검증 | 2. 경기 리뷰 | 3. 밴픽 비교 |
 | --- | --- | --- | --- |
-| 상태 | 월즈·LCK 2026 완료 | 완료 | 집계 완료, 비교 화면 예정 ([PLAN](docs/plans/20261210-draft-comparison/PLAN.md)) |
+| 상태 | 월즈·LCK 2026 완료 | 완료 | 집계·비교 화면 완료 ([PLAN](docs/plans/20261210-draft-comparison/PLAN.md)) |
 | 답하는 질문 | "데이터가 원본과 맞나?" | "이 경기는 어떻게 흘러갔나?" | "LCK에서 쓰던 걸 월즈에서도 썼나?" |
 | 만드는 것 | 수집기, SQLite 스키마, 검증 로그 | Streamlit 경기 리뷰 화면 | 집계 뷰, 비교 화면 |
 | 핵심 지표 | 재수집 시 건수 불변, 원본 대조 통과율, 누락 건수 | 세트 수·승패가 검증 결과와 일치 | 픽률·밴율과 분모, 유지/신규 챔피언 |
@@ -79,7 +79,8 @@ Riot Games Open Access powered by GRID의 공식 경기 데이터로 LCK 2026 �
 - **경기 리뷰 화면:** 대회·팀·시리즈를 고르면 세트별 결과, 팀 지표, 페이즈별 밴, 픽과 선수, K/D/A를 보여 준다.
 - **픽밴 집계:** 대회 구분(LCK·LCK Cup·Worlds)·팀·진영·상대 지역별로 챔피언마다 픽, 팀이 한 밴, 상대가 이 팀을 상대로 한 밴을 세트 수 기준으로 센다. 예: T1은 LCK 85세트에서 Anivia 14세트(16%), 월즈 13세트에서 Jhin 4세트(31%)를 골랐다. 두 대회는 합산하지 않는다.
 - **상대 지역:** GRID 팀 정보에는 지역 필드가 없다. 수집한 LCK·LCK Cup에 나온 팀을 LCK 팀으로, 나머지를 타 지역으로 표시한다. 월즈 98세트 중 LCK끼리 만난 세트는 21세트다.
-- **다음:** LCK vs 월즈 비교 화면 ([PLAN](docs/plans/20261210-draft-comparison/PLAN.md))
+- **비교 화면:** 팀·진영·LCK 범위·월즈 상대를 고르면 LCK와 월즈의 픽률·밴율을 `n/세트 수`와 함께 나란히 보여 준다. 같은 대회 다른 팀 전체의 비율(메타 기준선)과 팀의 몇 번째 픽이었는지(픽 순서)를 옆에 두어, 팀의 선택과 메타 변화를 나눠 읽을 수 있다. LCK 범위를 Split 3만으로 좁히면 월즈(16.20)와 가까운 패치(16.14~16.16)끼리 비교한다.
+- **다음:** LCK 외부 출처 대조(LOL-9), 테스트 자동 실행(LOL-10)
 
 ## 빠르게 실행해 보기
 
@@ -92,7 +93,7 @@ python -m src.probe --year 2026              # 조회 가능 범위 확인
 python -m src.collect --tournament 831629    # 예: Worlds 2026 수집
 python -m src.collect --tournament 827842 --tournament 829037 --tournament 830184   # LCK 2026 (Cup·Split 2·Split 3)
 python -m src.aggregate                      # 픽밴 집계 → data/aggregate.csv
-streamlit run app.py                         # 경기 리뷰 화면
+streamlit run app.py                         # 경기 리뷰 화면 + 왼쪽 메뉴의 'LCK vs 월즈 비교'
 pytest                                       # 가상 데이터 테스트
 ```
 
@@ -134,8 +135,9 @@ src/probe.py       # 조회 범위 확인 (대회·시리즈 수, 밴픽 필드 
 src/collect.py     # 대회 단위 수집 → SQLite
 src/transform.py   # 정제·upsert, 원본 대조·누락 검증
 src/db.py          # 스키마 (자연키 + upsert로 중복 저장 방지), 집계 뷰
-src/aggregate.py   # 대회·팀·진영별 픽밴 집계, LCK→월즈 유지/신규 챔피언
+src/aggregate.py   # 대회·팀·진영별 픽밴 집계, 메타 기준선, 픽 순서, LCK→월즈 유지/신규 챔피언
 app.py             # Streamlit 경기 리뷰 화면
+pages/             # Streamlit 추가 화면 (LCK vs 월즈 비교)
 tests/             # 가상 데이터 기반 테스트
 docs/plans/        # 단계별 PLAN.md
 docs/templates/    # PLAN 템플릿
