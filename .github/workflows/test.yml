@@ -1,0 +1,23 @@
+name: tests
+
+# 테스트는 가상 데이터(tests/fixtures)만 씁니다. API 키·실데이터가 필요 없으므로 시크릿을 쓰지 않습니다.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: pytest -q
