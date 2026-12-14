@@ -105,6 +105,7 @@ def store_series(
                        f"원본 미종료, 종료된 세트 {len(games)}개만 저장")
         else:
             _validate_series(teams, games, issues)
+            _validate_format(state, teams, issues)
         n_issues = conn.execute("SELECT COUNT(*) FROM validation_issue WHERE series_id=?", (sid,)).fetchone()[0]
     return {"series_id": sid, "games": len(games), "issues": n_issues}
 
@@ -180,3 +181,25 @@ def _validate_series(teams: list[dict], games: list[dict], issues: Issues) -> No
         hi = max(teams, key=lambda t: t["score"])
         if teams[0]["score"] != teams[1]["score"] and not hi.get("won"):
             issues.add(0, "won", "mismatch", "스코어가 높은 팀이 승리로 표시되지 않음")
+
+
+def _validate_format(state: dict, teams: list[dict], issues: Issues) -> None:
+    """종료된 best-of-N 시리즈에서 과반 승리(N//2+1)를 한 팀이 있는지 확인.
+
+    원본의 스코어와 세트 승리 수가 서로 맞아도, 마지막 세트가 빠져 있으면
+    (예: Bo3인데 1:1로 종료) 시리즈 결과가 실제와 다르다.
+    """
+    fmt = state.get("format") or ""
+    if not fmt.startswith("best-of-"):
+        return
+    try:
+        n = int(fmt.rsplit("-", 1)[1])
+    except ValueError:
+        return
+    need = n // 2 + 1
+    scores = [t.get("score") for t in teams]
+    if scores and all(isinstance(x, int) for x in scores) and max(scores) < need:
+        unfinished = sum(1 for g in (state.get("games") or []) if not g.get("finished"))
+        issues.add(0, "score", "series_incomplete",
+                   f"{fmt} 시리즈가 종료로 표시됐지만 {need}승한 팀이 없음 "
+                   f"(스코어 {':'.join(map(str, scores))}, 미종료 세트 {unfinished}개는 저장하지 않음)")
