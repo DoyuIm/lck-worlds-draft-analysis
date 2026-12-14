@@ -36,9 +36,15 @@ class DraftRates:
         return f"{self.rate(row, kind):.0%} ({row[kind]}/{self.games}세트)"
 
 
-def _where(league: str, team_id: str, side: str | None, opp_region: str | None,
-           tournament_ids: list[str] | None) -> tuple[str, list]:
-    clauses, params = ["league = ?", "team_id = ?"], [league, team_id]
+def _where(league: str, team_id: str | None, side: str | None, opp_region: str | None,
+           tournament_ids: list[str] | None, exclude_team: str | None = None) -> tuple[str, list]:
+    clauses, params = ["league = ?"], [league]
+    if team_id:
+        clauses.append("team_id = ?")
+        params.append(team_id)
+    if exclude_team:
+        clauses.append("team_id <> ?")
+        params.append(exclude_team)
     if side:
         clauses.append("side = ?")
         params.append(side)
@@ -51,12 +57,21 @@ def _where(league: str, team_id: str, side: str | None, opp_region: str | None,
     return " AND ".join(clauses), params
 
 
-def draft_rates(conn: sqlite3.Connection, *, league: str, team_id: str, side: str | None = None,
-                opp_region: str | None = None, tournament_ids: list[str] | None = None) -> DraftRates:
-    """대회 구분·팀·진영(·상대 지역)별 챔피언 픽·밴 횟수와 세트 수."""
-    where, params = _where(league, team_id, side, opp_region, tournament_ids)
-    games = conn.execute(f"SELECT COUNT(DISTINCT game_id) FROM v_team_game WHERE {where}", params).fetchone()[0]
-    sums = ", ".join(f"COUNT(DISTINCT CASE WHEN kind = '{k}' THEN game_id END) AS {k}" for k in KINDS)
+# 팀-세트 하나를 세는 키. 한 팀만 볼 때는 세트 수, 여러 팀을 볼 때는 팀-세트 수가 된다.
+_TEAM_GAME = "game_id || '|' || team_id"
+
+
+def draft_rates(conn: sqlite3.Connection, *, league: str, team_id: str | None = None, side: str | None = None,
+                opp_region: str | None = None, tournament_ids: list[str] | None = None,
+                exclude_team: str | None = None) -> DraftRates:
+    """대회 구분·팀·진영(·상대 지역)별 챔피언 픽·밴 횟수와 분모.
+
+    team_id를 주면 그 팀의 세트 수가 분모다. team_id 없이 exclude_team을 주면
+    그 팀을 뺀 나머지 팀 전체의 팀-세트 수가 분모인 메타 기준선이 된다.
+    """
+    where, params = _where(league, team_id, side, opp_region, tournament_ids, exclude_team)
+    games = conn.execute(f"SELECT COUNT(DISTINCT {_TEAM_GAME}) FROM v_team_game WHERE {where}", params).fetchone()[0]
+    sums = ", ".join(f"COUNT(DISTINCT CASE WHEN kind = '{k}' THEN {_TEAM_GAME} END) AS {k}" for k in KINDS)
     rows = conn.execute(
         f"SELECT champion, {sums} FROM v_team_draft WHERE {where} "
         "GROUP BY champion ORDER BY pick DESC, ban DESC, banned_against DESC, champion",
@@ -65,11 +80,65 @@ def draft_rates(conn: sqlite3.Connection, *, league: str, team_id: str, side: st
     return DraftRates(games=games, rows=[dict(r) for r in rows])
 
 
+def meta_rates(conn: sqlite3.Connection, *, league: str, exclude_team: str, side: str | None = None,
+               tournament_ids: list[str] | None = None) -> DraftRates:
+    """메타 기준선: 같은 대회 구분에서 exclude_team을 뺀 모든 팀의 팀-세트당 픽·밴 비율."""
+    return draft_rates(conn, league=league, side=side, tournament_ids=tournament_ids, exclude_team=exclude_team)
+
+
+def pick_priority(conn: sqlite3.Connection, *, league: str, team_id: str, side: str | None = None,
+                  opp_region: str | None = None, tournament_ids: list[str] | None = None) -> dict[str, dict]:
+    """챔피언마다 팀의 몇 번째 픽(1~5)이었는지 평균과, 1페이즈(전체 순서 7~12)에 고른 횟수."""
+    where, params = _where(league, team_id, side, opp_region, tournament_ids)
+    rows = conn.execute(
+        f"""
+        SELECT champion,
+               COUNT(*) AS picks,
+               AVG((SELECT COUNT(*) FROM draft_action d2
+                    WHERE d2.game_id = v.game_id AND d2.team_id = v.team_id
+                      AND d2.type = 'pick' AND d2.seq <= v.draft_seq)) AS avg_pick_no,
+               SUM(CASE WHEN draft_seq BETWEEN 7 AND 12 THEN 1 ELSE 0 END) AS phase1
+        FROM v_team_draft v
+        WHERE kind = 'pick' AND {where}
+        GROUP BY champion
+        """,
+        params,
+    ).fetchall()
+    return {r["champion"]: {"picks": r["picks"], "avg_pick_no": r["avg_pick_no"], "phase1": r["phase1"]} for r in rows}
+
+
+def tournament_ids(conn: sqlite3.Connection, league: str, name_like: str | None = None) -> list[str]:
+    """대회 구분에 속한 대회 ID. name_like로 좁힌다 (예: '%Split 3%')."""
+    sql, params = "SELECT tournament_id FROM v_tournament WHERE league = ?", [league]
+    if name_like:
+        sql += " AND name LIKE ?"
+        params.append(name_like)
+    return [r[0] for r in conn.execute(sql + " ORDER BY tournament_id", params)]
+
+
+def patch_counts(conn: sqlite3.Connection, *, league: str, team_id: str | None = None, side: str | None = None,
+                 opp_region: str | None = None, tournament_ids: list[str] | None = None) -> list[tuple[str, int]]:
+    """조건에 맞는 세트의 패치 분포 (패치, 세트 수). 패치가 비어 있으면 '미상'."""
+    where, params = _where(league, team_id, side, opp_region, tournament_ids)
+    rows = [(r[0], r[1]) for r in conn.execute(
+        f"SELECT COALESCE(patch, '미상'), COUNT(DISTINCT game_id) FROM v_team_game WHERE {where} GROUP BY 1", params)]
+    return sorted(rows, key=lambda r: _version_key(r[0]))
+
+
+def _version_key(patch: str) -> tuple:
+    """'16.6' < '16.10' 순서로 정렬. 숫자가 아닌 값('미상')은 맨 뒤."""
+    try:
+        return (0, *(int(x) for x in patch.split(".")))
+    except ValueError:
+        return (1, patch)
+
+
 def carryover(conn: sqlite3.Connection, team_id: str, top_n: int = 10, *, side: str | None = None,
-              base: str = "LCK", target: str = "Worlds") -> dict:
+              base: str = "LCK", target: str = "Worlds", base_tournament_ids: list[str] | None = None,
+              opp_region: str | None = None) -> dict:
     """base(LCK)에서 많이 고른 상위 N개 챔피언 중 target(Worlds)에서도 고른 것과, target에서 새로 고른 것."""
-    b = draft_rates(conn, league=base, team_id=team_id, side=side)
-    t = draft_rates(conn, league=target, team_id=team_id, side=side)
+    b = draft_rates(conn, league=base, team_id=team_id, side=side, tournament_ids=base_tournament_ids)
+    t = draft_rates(conn, league=target, team_id=team_id, side=side, opp_region=opp_region)
     top = [r for r in b.rows if r["pick"] > 0][:top_n]
     base_picked = {r["champion"] for r in b.rows if r["pick"] > 0}
     target_picks = {r["champion"]: r["pick"] for r in t.rows if r["pick"] > 0}
