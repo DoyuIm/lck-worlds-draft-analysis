@@ -93,6 +93,7 @@ python -m src.probe --year 2026              # 조회 가능 범위 확인
 python -m src.collect --tournament 831629    # 예: Worlds 2026 수집
 python -m src.collect --tournament 827842 --tournament 829037 --tournament 830184   # LCK 2026 (Cup·Split 2·Split 3)
 python -m src.aggregate                      # 픽밴 집계 → data/aggregate.csv
+python -m src.revalidate                     # 저장된 원본으로 검증만 다시 (API 호출 없음)
 streamlit run app.py                         # 경기 리뷰 화면 + 왼쪽 메뉴의 'LCK vs 월즈 비교'
 pytest                                       # 가상 데이터 테스트
 ```
@@ -100,7 +101,7 @@ pytest                                       # 가상 데이터 테스트
 ## 평가
 
 - **재수집 불변:** 같은 대회를 두 번 수집해도 모든 테이블의 행 수와 집계 값이 같다 (`tests/test_store.py`).
-- **원본 대조:** 시리즈 스코어 ↔ 세트별 승리 수, 세트당 밴 10·픽 10, 한 세트 안 챔피언 중복 여부. 원본이 끝나지 않은 시리즈는 대조 대신 `series_not_finished`로 기록한다.
+- **원본 대조:** 시리즈 스코어 ↔ 세트별 승리 수, 세트당 밴 10·픽 10, 한 세트 안 챔피언 중복 여부. 원본이 끝나지 않은 시리즈는 대조 대신 `series_not_finished`로 기록한다. 종료된 best-of-N 시리즈에서 과반 승리 팀이 없으면(예: Bo3 1:1) 마지막 세트가 빠진 것으로 보고 `series_incomplete`로 기록한다.
 - **집계 분자·분모:** 분모는 조건에 맞는 끝난 세트 수, 분자는 그 세트 중 해당 챔피언이 픽·밴된 세트 수다. 가상 데이터로 대회 분리, 진영 필터, 상대 지역, 미종료 세트 제외를 확인한다 (`tests/test_aggregate.py`).
 - **누락 기록:** 빠진 값은 NULL로 두고 `validation_issue`에 남긴다. 재수집하면 해결된 이슈는 지워진다.
 
@@ -111,7 +112,7 @@ pytest                                       # 가상 데이터 테스트
 | 2026-12-10 | Worlds 2026 | GRID | 46 시리즈 / 98 세트 | 46 / 46 시리즈 | 4건 (MVK Esports 2·3세트: 선수 6명 표기, 1명 챔피언 없음) | 없음 |
 | 2026-12-10 | LCK Cup 2026 | GRID | 40 시리즈 / 125 세트 | 40 / 40 시리즈 | 24건 (교체 선수 포함 6명 표기·챔피언 없음) | 없음 |
 | 2026-12-10 | LCK Split 2 2026 | GRID | 95 시리즈 / 224 세트 (정규 90 · Road to MSI 5) | 95 / 95 시리즈 | 10건 (교체 선수 포함 6명 표기·챔피언 없음) | 없음 |
-| 2026-12-10 | LCK Split 3 2026 | GRID | 53 시리즈 / 152 세트 (그룹 40 · 플레이인 3 · 지역 결승 10) | 52 / 52 끝난 시리즈 | 13건 (교체 선수 12건, 미종료 1건) | Gen.G vs DK (8/1, 그룹): 원본 미종료, 1세트만 수록 |
+| 2026-12-10 | LCK Split 3 2026 | GRID | 53 시리즈 / 152 세트 (그룹 40 · 플레이인 3 · 지역 결승 10) | 51 / 52 끝난 시리즈 (2026-12-14 재검증) | 14건 (교체 선수 12건, 미종료 1건, 세트 누락 1건) | Gen.G vs DK (8/1, 그룹): 원본 미종료, 1세트만 수록 · DK vs T1 (8/14, 그룹): 3세트 미종료로 1:1까지만 수록 |
 
 재수집 불변 확인 (2026-12-10): LCK 세 대회를 다시 전부 수집한 뒤 10개 테이블의 행 수와 내용 해시(수집 시각 제외)가 수집 전과 같았다. 월즈 2026을 다시 수집한 뒤에도 집계 CSV(6,885행)가 바이트 단위로 같았다.
 
@@ -123,10 +124,15 @@ GRID 원본과의 대조와 별도로, 다른 공개 출처와 손으로 대조�
 |---|---|---|---|
 | 월즈 2026 전체 46 시리즈 (플레이인 6 · Swiss 33 · 녹아웃 7) | [LoL Esports 공식 일정](https://lolesports.com/en-US/leagues/worlds) | 대진, 시리즈 스코어 | 46 / 46 일치 |
 | T1 월즈 2026 13 세트 | [Leaguepedia 월즈 2026 본선 Match History](https://lol.fandom.com/wiki/2026_Season_World_Championship/Main_Event/Match_History) | 진영, 승리 팀, 팀별 밴 5 · 픽 5 | 13 / 13 일치 |
+| LCK 2026 전체 188 시리즈 (LCK Cup 40 · Split 2 95 · Split 3 53) | [LoL Esports 공식 일정](https://lolesports.com/en-US/leagues/lck) (2026-12-14) | 대진, 시리즈 스코어 | 186 / 188 일치. 불일치 2건은 모두 GRID 원본에 마지막 세트가 없는 경우 (아래) |
+| T1 LCK Split 3 지역 결승 18 세트 | [Leaguepedia LCK 2026 Season Playoffs Match History](https://lol.fandom.com/wiki/LCK/2026_Season/Season_Playoffs/Match_History) (2026-12-14) | 진영, 승리 팀, 팀별 밴 5 · 픽 5 | 18 / 18 일치 |
 
 - 패치 표기는 출처마다 다르다. GRID는 `16.20`, Leaguepedia는 `26.20`으로 적는다. 연도 기반 표기와 게임 클라이언트 버전의 차이로, 같은 패치다.
 - LoL Esports 공식 사이트는 밴픽을 글자로 보여 주지 않아 시리즈 스코어만 대조했다.
-- LCK 2026은 아직 외부 출처와 대조하지 않았다.
+- LCK 불일치 2건 (원인: GRID 원본의 세트 누락, 수집 코드 오류 아님)
+  - Gen.G vs DK (8/1): 공식 0:2, GRID는 미종료 시리즈로 1세트만 있음. 이미 `series_not_finished`로 기록돼 있었다.
+  - DK vs T1 (8/14): 공식 DK 2:1. GRID는 시리즈를 종료로 표시하면서 스코어 1:1, 3세트는 밴픽 20개만 있고 미종료·승자 없음. 3세트 밴픽은 Leaguepedia와 일치하고, Leaguepedia상 DK 승리다. 원본 안에서는 스코어와 세트 승리 수가 맞아 기존 검증을 통과했기 때문에, 과반 승리 검사(`series_incomplete`)를 추가해 잡도록 했다.
+  - 두 세트의 결과는 외부 출처로 채우지 않는다. 그래서 LCK 집계에서 Gen.G·DK는 각 1세트, T1·DK는 각 1세트가 실제보다 적다.
 
 ## 저장소 구조
 
@@ -136,6 +142,7 @@ src/collect.py     # 대회 단위 수집 → SQLite
 src/transform.py   # 정제·upsert, 원본 대조·누락 검증
 src/db.py          # 스키마 (자연키 + upsert로 중복 저장 방지), 집계 뷰
 src/aggregate.py   # 대회·팀·진영별 픽밴 집계, 메타 기준선, 픽 순서, LCK→월즈 유지/신규 챔피언
+src/revalidate.py  # 저장된 원본으로 검증 재실행
 app.py             # Streamlit 경기 리뷰 화면
 pages/             # Streamlit 추가 화면 (LCK vs 월즈 비교)
 tests/             # 가상 데이터 기반 테스트

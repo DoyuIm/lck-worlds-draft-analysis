@@ -106,3 +106,20 @@ def test_unfinished_series_is_logged_as_not_finished(conn):
     issues = {(r[0], r[1]) for r in conn.execute("SELECT field, issue FROM validation_issue")}
     assert issues == {("finished", "series_not_finished")}
     assert summary["games"] == 2
+
+
+def test_finished_series_without_majority_is_flagged(conn):
+    # Bo3가 '종료'로 표시됐는데 1:1이고 3세트가 미종료인 경우 (실데이터 DK vs T1 2026-08-14와 같은 모양)
+    state = copy.deepcopy(FIXTURE["state"])
+    state["teams"][0]["score"], state["teams"][0]["won"] = 1, False
+    state["games"][2]["finished"] = False
+    state["format"] = "best-of-3"
+    store(conn, state)
+    issues = {(r[0], r[1], r[2]) for r in conn.execute("SELECT game_seq, field, issue FROM validation_issue")}
+    assert (0, "score", "series_incomplete") in issues
+    assert conn.execute("SELECT COUNT(*) FROM game").fetchone()[0] == 2   # 미종료 세트는 저장하지 않는다
+
+
+def test_finished_series_with_majority_is_not_flagged(conn):
+    store(conn, FIXTURE["state"])
+    assert conn.execute("SELECT COUNT(*) FROM validation_issue WHERE issue='series_incomplete'").fetchone()[0] == 0
