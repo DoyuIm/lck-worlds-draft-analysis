@@ -136,10 +136,15 @@ def _version_key(patch: str) -> tuple:
 def carryover(conn: sqlite3.Connection, team_id: str, top_n: int = 10, *, side: str | None = None,
               base: str = "LCK", target: str = "Worlds", base_tournament_ids: list[str] | None = None,
               opp_region: str | None = None) -> dict:
-    """base(LCK)에서 많이 고른 상위 N개 챔피언 중 target(Worlds)에서도 고른 것과, target에서 새로 고른 것."""
+    """base(LCK)에서 많이 고른 상위 N개 챔피언 중 target(Worlds)에서도 고른 것과, target에서 새로 고른 것.
+
+    N번째와 픽 횟수가 같은 챔피언은 모두 넣으므로 kept + dropped가 N개보다 많을 수 있다.
+    """
     b = draft_rates(conn, league=base, team_id=team_id, side=side, tournament_ids=base_tournament_ids)
     t = draft_rates(conn, league=target, team_id=team_id, side=side, opp_region=opp_region)
-    top = [r for r in b.rows if r["pick"] > 0][:top_n]
+    picked = [r for r in b.rows if r["pick"] > 0]
+    cutoff = picked[top_n - 1]["pick"] if len(picked) > top_n else 1
+    top = [r for r in picked if r["pick"] >= cutoff]
     base_picked = {r["champion"] for r in b.rows if r["pick"] > 0}
     target_picks = {r["champion"]: r["pick"] for r in t.rows if r["pick"] > 0}
     return {
