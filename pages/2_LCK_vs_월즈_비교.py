@@ -11,8 +11,10 @@ import streamlit as st
 
 from src.aggregate import carryover, draft_rates, meta_rates, patch_counts, pick_priority, tournament_ids
 from src.app_data import open_db
+from src.ui import apply_style
 
 st.set_page_config(page_title="LCK vs 월즈 밴픽 비교", layout="wide")
+apply_style()
 
 CONN, IS_SAMPLE = open_db()  # Streamlit 실행마다 새 연결 (스레드가 바뀔 수 있음)
 SIDES = {"전체": None, "블루": "blue", "레드": "red"}

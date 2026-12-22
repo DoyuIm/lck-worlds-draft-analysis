@@ -69,3 +69,13 @@ def test_pages_run_on_sample_data(page, monkeypatch):
     assert not at.exception
     assert "가상 데이터" in at.warning[0].value
     assert len(at.dataframe) > 0
+
+
+def test_review_shows_scoreboard_for_every_player(monkeypatch):
+    monkeypatch.setenv("SAMPLE_DATA", "1")
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+    boards = [h.proto.body for h in at.get("html") if "class='panel'" in h.proto.body]
+    assert len(boards) == len(at.dataframe[0].value)  # 세트마다 점수판 하나
+    for board in boards:
+        assert board.count("<tr><th scope='row'>") + board.count("<tr class=top>") == 10
+        assert board.count("class='pick'") == 10 and board.count("class='ban'") == 10

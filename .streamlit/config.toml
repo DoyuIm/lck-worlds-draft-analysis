@@ -1,0 +1,21 @@
+# 화면 색과 글꼴. 점수판 전용 스타일은 src/ui.py에 있다.
+[theme]
+base = "dark"
+primaryColor = "#C8AA6E"
+backgroundColor = "#010A13"
+secondaryBackgroundColor = "#0A1622"
+textColor = "#F0E6D2"
+linkColor = "#C8AA6E"
+borderColor = "#6B5A30"
+dataframeBorderColor = "#26303A"
+dataframeHeaderBackgroundColor = "#0A1622"
+dataframeHeaderTextColor = "#C8AA6E"
+font = "Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif"
+headingFontWeights = 700
+baseRadius = "2px"
+showWidgetBorder = true
+showSidebarBorder = true
+
+[theme.sidebar]
+backgroundColor = "#050E18"
+secondaryBackgroundColor = "#0A1622"

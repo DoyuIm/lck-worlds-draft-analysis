@@ -160,6 +160,8 @@ app.py             # Streamlit 경기 리뷰 화면
 pages/             # Streamlit 추가 화면 (LCK vs 월즈 비교, 피어리스 효과, 선수별 챔피언 풀)
 src/sample.py      # 공개 배포용 가상 데이터 생성
 src/app_data.py    # 화면이 쓸 DB 선택 (수집한 DB가 없으면 가상 데이터)
+src/ui.py          # 화면 공통 스타일, 경기 점수판 HTML (KDA·분당 골드 계산)
+.streamlit/        # 화면 색·글꼴 테마
 tests/             # 가상 데이터 기반 테스트
 docs/plans/        # 단계별 PLAN.md
 docs/templates/    # PLAN 템플릿
