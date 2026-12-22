@@ -10,11 +10,11 @@ import pandas as pd
 import streamlit as st
 
 from src.aggregate import carryover, draft_rates, meta_rates, patch_counts, pick_priority, tournament_ids
-from src.db import connect
+from src.app_data import open_db
 
 st.set_page_config(page_title="LCK vs 월즈 밴픽 비교", layout="wide")
 
-CONN = connect()  # Streamlit 실행마다 새 연결 (스레드가 바뀔 수 있음)
+CONN, IS_SAMPLE = open_db()  # Streamlit 실행마다 새 연결 (스레드가 바뀔 수 있음)
 SIDES = {"전체": None, "블루": "blue", "레드": "red"}
 OPP = {"전체": None, "LCK 팀": "LCK", "타 지역 팀": "타 지역"}
 SMALL = 5  # 세트 수가 이보다 적으면 경고
@@ -84,8 +84,10 @@ fmt_p = lambda rows: ", ".join(f"{p} {n}세트" for p, n in rows) or "-"
 st.markdown(
     f"- **패치** LCK: {fmt_p(patch_counts(CONN, league='LCK', team_id=team_id, side=side, tournament_ids=lck_ids))} "
     f"/ 월즈: {fmt_p(patch_counts(CONN, league='Worlds', team_id=team_id, side=side, opp_region=opp))}\n"
-    "- **드래프트 규칙** 수집한 LCK·월즈 2026 모두 한 시리즈 안에서 같은 챔피언을 다시 고른 경우가 0건입니다 "
-    "(피어리스로 보임). 시리즈 뒤 세트일수록 주력 챔피언을 못 쓰므로 픽률이 낮게 나올 수 있습니다."
+    "- **드래프트 규칙** "
+    + ("가상 데이터도 피어리스 규칙(시리즈 안에서 같은 챔피언 재선택 불가)을 따릅니다. " if IS_SAMPLE else
+       "수집한 LCK·월즈 2026 모두 한 시리즈 안에서 같은 챔피언을 다시 고른 경우가 0건입니다 (피어리스로 보임). ")
+    + "시리즈 뒤 세트일수록 주력 챔피언을 못 쓰므로 픽률이 낮게 나올 수 있습니다."
 )
 
 # ---------------------------------------------------------------- 유지·빠짐·신규

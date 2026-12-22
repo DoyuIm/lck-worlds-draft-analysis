@@ -98,6 +98,7 @@ python -m src.collect --tournament 827842 --tournament 829037 --tournament 83018
 python -m src.aggregate                      # 픽밴 집계 → data/aggregate.csv
 python -m src.revalidate                     # 저장된 원본으로 검증만 다시 (API 호출 없음)
 streamlit run app.py                         # 경기 리뷰 화면 + 왼쪽 메뉴의 'LCK vs 월즈 비교'
+SAMPLE_DATA=1 streamlit run app.py           # 가상 데이터로 화면만 보기 (API 키·수집 불필요)
 pytest                                       # 가상 데이터 테스트
 ```
 
@@ -109,6 +110,7 @@ pytest                                       # 가상 데이터 테스트
 - **집계 분자·분모:** 분모는 조건에 맞는 끝난 세트 수, 분자는 그 세트 중 해당 챔피언이 픽·밴된 세트 수다. 가상 데이터로 대회 분리, 진영 필터, 상대 지역, 미종료 세트 제외를 확인한다 (`tests/test_aggregate.py`).
 - **보정 픽률:** 양 팀 픽에 의한 소진, 1세트와 2세트 이후 분모, Bo1 제외, 동률 처리를 가상 데이터로 확인한다 (`tests/test_fearless.py`).
 - **선수별 챔피언 풀:** 대회별 분자·분모, 챔피언이 빈 교체 선수 제외, 미종료 세트와 LCK Cup 제외, 같은 세트 수 기준값을 가상 데이터로 확인한다 (`tests/test_players.py`).
+- **가상 데이터:** 세트마다 밴·픽 10개씩, 피어리스 규칙, 스코어와 세트 승리 수의 일치, 실제 이름이 없는 것을 확인하고, 네 화면이 가상 데이터로 오류 없이 열리는지 본다 (`tests/test_sample.py`).
 - **누락 기록:** 빠진 값은 NULL로 두고 `validation_issue`에 남긴다. 재수집하면 해결된 이슈는 지워진다.
 
 ### 검증 기록
@@ -154,10 +156,18 @@ src/fearless.py    # 피어리스 소진 계산, 세트 번호별 분포, 보정
 src/players.py     # 선수별 챔피언 풀, 같은 세트 수 기준값
 app.py             # Streamlit 경기 리뷰 화면
 pages/             # Streamlit 추가 화면 (LCK vs 월즈 비교, 피어리스 효과, 선수별 챔피언 풀)
+src/sample.py      # 공개 배포용 가상 데이터 생성
+src/app_data.py    # 화면이 쓸 DB 선택 (수집한 DB가 없으면 가상 데이터)
 tests/             # 가상 데이터 기반 테스트
 docs/plans/        # 단계별 PLAN.md
 docs/templates/    # PLAN 템플릿
 ```
+
+## 공개 배포 (Streamlit Community Cloud)
+
+- 저장소에는 실제 경기 데이터가 없으므로, 배포한 앱은 자동으로 **가상 데이터**를 쓰고 모든 화면 위에 그 사실을 표시한다. 수집한 DB가 있는 로컬에서는 실제 데이터가 나온다.
+- [share.streamlit.io](https://share.streamlit.io)에서 이 저장소, `main` 브랜치, `app.py`, Python 3.11로 배포한다. API 키나 시크릿은 넣지 않는다.
+- 실제 집계는 GRID 이용 조건을 확인한 뒤에만 공개한다.
 
 ## 작업 방식
 

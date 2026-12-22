@@ -6,12 +6,12 @@ import pandas as pd
 import streamlit as st
 
 from src.aggregate import tournament_ids
-from src.db import connect
+from src.app_data import open_db
 from src.players import compare_pool, missing_champion_rows, roster
 
 st.set_page_config(page_title="선수별 챔피언 풀", layout="wide")
 
-CONN = connect()
+CONN, IS_SAMPLE = open_db()
 
 
 def cell(n: int, d: int) -> str:
