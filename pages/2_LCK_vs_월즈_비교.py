@@ -90,6 +90,9 @@ st.markdown(
 
 # ---------------------------------------------------------------- 유지·빠짐·신규
 st.subheader("LCK 상위 10픽은 월즈에서도 골랐을까?")
+n_top = len(co["kept"]) + len(co["dropped"])
+if n_top > 10:
+    st.caption(f"10위와 픽 횟수가 같은 챔피언을 모두 넣어 {n_top}개를 비교합니다.")
 k1, k2, k3 = st.columns(3)
 k1.markdown(f"**유지** ({len(co['kept'])})  \n" + (", ".join(co["kept"]) or "-"))
 k2.markdown(f"**빠짐** ({len(co['dropped'])})  \n" + (", ".join(co["dropped"]) or "-"))

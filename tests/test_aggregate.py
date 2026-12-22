@@ -196,3 +196,10 @@ def test_carryover_with_split3_scope(conn):
     assert res["base_games"] == 1
     assert res["kept"] == ["Ahri", "Rumble"]
     assert res["new"] == ["Lux"]
+
+
+def test_carryover_includes_ties_at_cutoff(conn):
+    # LCK 픽: Ahri 2, Jinx 1, Kaisa 1 → 상위 2개를 요청해도 동률인 Jinx·Kaisa가 모두 들어간다
+    res = carryover(conn, "A", top_n=2)
+    assert res["kept"] == ["Ahri"] and res["dropped"] == ["Jinx", "Kaisa"]
+    assert carryover(conn, "A", top_n=1)["dropped"] == []
