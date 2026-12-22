@@ -129,7 +129,7 @@ WHERE t.league IN ('LCK', 'LCK Cup');
 -- 끝난 세트에서 팀마다 한 줄: 집계의 분모.
 CREATE VIEW v_team_game AS
 SELECT g.game_id, s.series_id, t.tournament_id, t.name AS tournament, t.league, s.stage,
-       g.seq AS game_seq, g.patch,
+       s.format, g.seq AS game_seq, g.patch,
        gt.team_id, gt.name AS team, gt.side, gt.won,
        ot.team_id AS opp_id, ot.name AS opp,
        CASE WHEN ot.team_id IN (SELECT team_id FROM v_lck_team) THEN 'LCK' ELSE '타 지역' END AS opp_region
