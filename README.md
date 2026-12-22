@@ -18,6 +18,8 @@ Riot Games Open Access powered by GRID의 공식 경기 데이터로 LCK 2026 �
 | 2단계 | 경기 리뷰 | 시리즈·세트 단위로 진영·승패·밴픽·팀 지표 확인 |
 | 3단계 | 밴픽 비교 | 팀·진영별 LCK vs 월즈 픽률·밴율 비교 (횟수/세트 수 병기) |
 
+**데모:** <https://lck-worlds-draft.streamlit.app> (가상 데이터. 팀·선수·챔피언·결과 모두 실제 경기와 관계없음)
+
 ## **1. Problem Definition**
 
 ### **1.1 문제점: 분석 니즈**
