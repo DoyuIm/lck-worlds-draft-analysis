@@ -8,7 +8,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from src.db import connect
+from src.app_data import open_db
 
 st.set_page_config(page_title="LCK·월즈 경기 리뷰", layout="wide")
 
@@ -21,7 +21,7 @@ DRAKES = {"slayInfernalDrake": "화염", "slayMountainDrake": "대지", "slayOce
 
 
 # Streamlit은 실행마다 스레드가 바뀔 수 있어 SQLite 연결을 실행 단위로 새로 엽니다.
-CONN = connect()
+CONN, IS_SAMPLE = open_db()
 
 
 def q(sql: str, *params) -> pd.DataFrame:
@@ -83,7 +83,9 @@ if len(s_teams) == 2:
 
 issues = q("SELECT game_seq AS 세트, field AS 항목, issue AS 문제, detail AS 내용 FROM validation_issue "
            "WHERE series_id = ? ORDER BY game_seq", sid)
-if issues.empty:
+if IS_SAMPLE:
+    st.caption("가상 데이터라서 원본 대조 결과가 없습니다.")
+elif issues.empty:
     st.success("검증 통과: 시리즈 스코어·세트 승패·밴픽 수가 원본과 일치합니다.", icon="✅")
 else:
     with st.expander(f"⚠️ 검증 이슈 {len(issues)}건 (값은 채우지 않고 기록만 함)", expanded=True):
@@ -207,4 +209,5 @@ for tab, g in zip(tabs, games.itertuples()):
                 hide_index=True, width="stretch", height=740,
             )
 
-st.caption("데이터: Riot Games Open Access powered by GRID · 비상업적 학습·포트폴리오 용도")
+st.caption("가상 데이터 · 비상업적 학습·포트폴리오 용도" if IS_SAMPLE else
+           "데이터: Riot Games Open Access powered by GRID · 비상업적 학습·포트폴리오 용도")
