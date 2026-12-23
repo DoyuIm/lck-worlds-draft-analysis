@@ -83,6 +83,15 @@ CREATE TABLE IF NOT EXISTS game_player (
     net_worth INTEGER,
     PRIMARY KEY (game_id, player_id)
 );
+-- 세트가 끝났을 때 갖고 있던 아이템 (GRID). 구매 순서나 판 아이템은 알 수 없다.
+CREATE TABLE IF NOT EXISTS game_player_item (
+    game_id   TEXT NOT NULL REFERENCES game(game_id),
+    player_id TEXT NOT NULL,
+    seq       INTEGER NOT NULL,
+    name      TEXT,
+    quantity  INTEGER,
+    PRIMARY KEY (game_id, player_id, seq)
+);
 CREATE TABLE IF NOT EXISTS draft_action (
     game_id  TEXT NOT NULL REFERENCES game(game_id),
     seq      INTEGER NOT NULL,
@@ -90,6 +99,18 @@ CREATE TABLE IF NOT EXISTS draft_action (
     team_id  TEXT,
     champion TEXT,
     PRIMARY KEY (game_id, seq)
+);
+-- 룬과 챔피언에게 준 피해량(damage)은 GRID에 없어 Leaguepedia에서 따로 가져온다 (src/runes.py). 출처를 섞지 않도록 표를 나눈다.
+CREATE TABLE IF NOT EXISTS player_rune (
+    game_id        TEXT NOT NULL REFERENCES game(game_id),
+    champion       TEXT NOT NULL,
+    keystone       TEXT,
+    primary_tree   TEXT,
+    secondary_tree TEXT,
+    runes          TEXT,
+    damage         INTEGER,
+    source_game    TEXT,
+    PRIMARY KEY (game_id, champion)
 );
 CREATE TABLE IF NOT EXISTS validation_issue (
     series_id   TEXT NOT NULL,
@@ -172,6 +193,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
     cols = {r[1] for r in conn.execute("PRAGMA table_info(series)")}
     if "stage" not in cols:
         conn.execute("ALTER TABLE series ADD COLUMN stage TEXT")
+        conn.commit()
+    if "damage" not in {r[1] for r in conn.execute("PRAGMA table_info(player_rune)")}:
+        conn.execute("ALTER TABLE player_rune ADD COLUMN damage INTEGER")
         conn.commit()
 
 

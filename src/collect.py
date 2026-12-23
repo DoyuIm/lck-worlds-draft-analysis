@@ -28,7 +28,10 @@ query($id: ID!) {
       teams {
         id name side won kills deaths netWorth structuresDestroyed
         objectives { type completionCount }
-        players { id name kills deaths killAssistsGiven netWorth character { name } }
+        players {
+          id name kills deaths killAssistsGiven netWorth character { name }
+          inventory { items { name quantity } }
+        }
       }
       draftActions { sequenceNumber type drafter { id } draftable { name } }
     }

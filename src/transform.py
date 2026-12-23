@@ -146,6 +146,15 @@ def _store_game(conn, sid: str, g: dict, issues: Issues) -> None:
                                          "kills": p.get("kills"), "deaths": p.get("deaths"),
                                          "assists": p.get("killAssistsGiven"), "net_worth": p.get("netWorth")},
                    ("game_id", "player_id"))
+            if "inventory" in p:  # 아이템을 요청하기 전에 받은 원본에는 이 항목이 없다
+                items = (p["inventory"] or {}).get("items")
+                if items is None and champ is not None:
+                    issues.add(seq, f"inventory[{p.get('name')}]", "missing")
+                conn.execute("DELETE FROM game_player_item WHERE game_id = ? AND player_id = ?", (gid, str(p.get("id"))))
+                for n, item in enumerate(items or [], 1):
+                    upsert(conn, "game_player_item", {"game_id": gid, "player_id": str(p.get("id")), "seq": n,
+                                                      "name": item.get("name"), "quantity": item.get("quantity")},
+                           ("game_id", "player_id", "seq"))
 
     drafts = g.get("draftActions") or []
     for d in drafts:

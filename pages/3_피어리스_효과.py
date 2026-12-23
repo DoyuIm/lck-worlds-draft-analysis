@@ -8,8 +8,10 @@ import streamlit as st
 from src.aggregate import tournament_ids
 from src.app_data import open_db
 from src.fearless import champion_rates, core_champions, game_number_summary, reuse_count
+from src.ui import apply_style
 
 st.set_page_config(page_title="피어리스 효과", layout="wide")
+apply_style()
 
 CONN, IS_SAMPLE = open_db()
 SMALL = 5  # 분모가 이보다 작으면 * 표시

@@ -8,8 +8,10 @@ import streamlit as st
 from src.aggregate import tournament_ids
 from src.app_data import open_db
 from src.players import compare_pool, missing_champion_rows, roster
+from src.ui import apply_style
 
 st.set_page_config(page_title="선수별 챔피언 풀", layout="wide")
+apply_style()
 
 CONN, IS_SAMPLE = open_db()
 
