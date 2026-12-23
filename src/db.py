@@ -83,6 +83,15 @@ CREATE TABLE IF NOT EXISTS game_player (
     net_worth INTEGER,
     PRIMARY KEY (game_id, player_id)
 );
+-- 세트가 끝났을 때 갖고 있던 아이템 (GRID). 구매 순서나 판 아이템은 알 수 없다.
+CREATE TABLE IF NOT EXISTS game_player_item (
+    game_id   TEXT NOT NULL REFERENCES game(game_id),
+    player_id TEXT NOT NULL,
+    seq       INTEGER NOT NULL,
+    name      TEXT,
+    quantity  INTEGER,
+    PRIMARY KEY (game_id, player_id, seq)
+);
 CREATE TABLE IF NOT EXISTS draft_action (
     game_id  TEXT NOT NULL REFERENCES game(game_id),
     seq      INTEGER NOT NULL,

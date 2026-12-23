@@ -7,7 +7,7 @@ from src.db import connect
 from src.rune_names import KO, TREES
 from src.runes import norm, store
 from src.sample import fill_sample
-from src.ui import _runes, split_runes
+from src.ui import _build, split_runes
 
 PAGE = "Conqueror,Triumph,Legend: Alacrity,Cut Down,Magical Footwear,Cosmic Insight,Attack Speed,Adaptive Force,Health"
 
@@ -84,12 +84,18 @@ def test_sample_runes_are_valid(tmp_path):
 
 def test_rune_panel_shows_champion_and_marks_missing():
     team = pd.DataFrame([{"team_id": "a", "name": "팀", "side": "blue"}]).itertuples().__next__()
-    players = pd.DataFrame({"champion": ["<b>가</b>", "나", "다", None], "name": ["선수1", "선수2", "선수3", "교체"]})
+    players = pd.DataFrame({"champion": ["<b>가</b>", "나", "다", None], "name": ["선수1", "선수2", "선수3", "교체"],
+                            "player_id": ["1", "2", "3", "4"]})
     runes = pd.DataFrame([
         {"champion": "<b>가</b>", "keystone": "Conqueror", "primary_tree": "Precision", "secondary_tree": "Inspiration", "runes": PAGE},
         {"champion": "나", "keystone": "<i>새 룬</i>", "primary_tree": "Precision", "secondary_tree": "Sorcery", "runes": "A,B"},
     ])
-    html = _runes(team, players, {r.champion: r for r in runes.itertuples()})
+    items = pd.DataFrame([("1", "Trinity Force", 1), ("1", "Control Ward", 2), ("1", "Oracle Lens", 1),
+                          ("1", "Top Lane Quest Reward", 1), ("2", "<i>새 아이템</i>", 1)],
+                         columns=["player_id", "name", "quantity"])
+    html = _build(team, players, {r.champion: r for r in runes.itertuples()}, items)
+    assert "삼위일체</span>" in html and "제어 와드 ×2" in html and "장신구 예언자의 렌즈" in html
+    assert "Quest" not in html and "&lt;i&gt;새 아이템" in html and html.count("아이템 기록 없음") == 1
     assert "&lt;b&gt;가" in html and "<b>가" not in html
     assert "정복자" in html and "승전보" in html and "마법의 신발" in html and "공격 속도" in html
     assert "&lt;i&gt;새 룬" in html and "세부 룬 기록이 완전하지 않음" in html

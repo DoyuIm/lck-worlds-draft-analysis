@@ -79,3 +79,4 @@ def test_review_shows_scoreboard_for_every_player(monkeypatch):
     for board in boards:
         assert board.count("<tr><th scope='row'>") + board.count("<tr class=top>") == 10
         assert board.count("class='pick'") == 10 and board.count("class='ban'") == 10
+        assert board.count("class='items'") == 10 and "기록 없음" not in board

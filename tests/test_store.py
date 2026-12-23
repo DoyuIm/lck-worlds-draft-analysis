@@ -123,3 +123,20 @@ def test_finished_series_without_majority_is_flagged(conn):
 def test_finished_series_with_majority_is_not_flagged(conn):
     store(conn, FIXTURE["state"])
     assert conn.execute("SELECT COUNT(*) FROM validation_issue WHERE issue='series_incomplete'").fetchone()[0] == 0
+
+
+def test_items_are_replaced_on_recollect_and_kept_for_old_payloads(conn):
+    state = copy.deepcopy(FIXTURE["state"])
+    player = state["games"][0]["teams"][0]["players"][0]
+    items = lambda: [tuple(r) for r in conn.execute("SELECT seq, name, quantity FROM game_player_item ORDER BY seq")]
+    player["inventory"] = {"items": [{"name": "A", "quantity": 1}, {"name": "B", "quantity": 2}]}
+    assert store(conn, state)["issues"] == 0
+    assert items() == [(1, "A", 1), (2, "B", 2)]
+    player["inventory"] = {"items": [{"name": "C", "quantity": 1}]}
+    store(conn, state)
+    assert items() == [(1, "C", 1)]
+    store(conn, FIXTURE["state"])  # 아이템을 요청하지 않은 예전 원본
+    assert items() == [(1, "C", 1)]
+    player["inventory"] = None
+    assert store(conn, state)["issues"] == 1
+    assert items() == []

@@ -120,13 +120,15 @@ for tab, g in zip(tabs, games.itertuples()):
         obj = q("SELECT team_id, type, count FROM game_team_objective WHERE game_id = ?", g.game_id)
         drafts = q("SELECT seq, type, team_id, champion FROM draft_action WHERE game_id = ? ORDER BY seq",
                    g.game_id)
-        players = q("SELECT team_id, slot, name, champion, kills, deaths, assists, net_worth "
+        players = q("SELECT player_id, team_id, slot, name, champion, kills, deaths, assists, net_worth "
                     "FROM game_player WHERE game_id = ? ORDER BY team_id, slot", g.game_id)
 
         runes = q("SELECT champion, keystone, primary_tree, secondary_tree, runes FROM player_rune WHERE game_id = ?",
                   g.game_id)
+        items = q("SELECT player_id, name, quantity FROM game_player_item WHERE game_id = ? ORDER BY player_id, seq",
+                  g.game_id)
 
-        st.html(scoreboard_html(g, t, players, obj, drafts, runes))
+        st.html(scoreboard_html(g, t, players, obj, drafts, runes, items))
 
         with st.expander("밴픽 전체 순서"):
             name_of = dict(zip(t.team_id, t.name))

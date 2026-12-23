@@ -34,15 +34,16 @@ def board(objectives=()):
     teams = pd.DataFrame([{"team_id": "a", "name": "<b>팀</b>", "side": "blue", "won": 1, "kills": 3,
                            "deaths": None, "net_worth": None}])
     players = pd.DataFrame([
-        {"team_id": "a", "slot": 1, "name": "<i>선수</i>", "champion": "<u>챔피언</u>", "kills": 3, "deaths": 0,
+        {"player_id": "1", "team_id": "a", "slot": 1, "name": "<i>선수</i>", "champion": "<u>챔피언</u>", "kills": 3, "deaths": 0,
          "assists": 2, "net_worth": 9000},
-        {"team_id": "a", "slot": 2, "name": "교체", "champion": None, "kills": None, "deaths": None,
+        {"player_id": "2", "team_id": "a", "slot": 2, "name": "교체", "champion": None, "kills": None, "deaths": None,
          "assists": None, "net_worth": None},
     ])
     drafts = pd.DataFrame([{"seq": 1, "type": "ban", "team_id": "a", "champion": "<u>밴</u>"},
                            {"seq": 7, "type": "pick", "team_id": "a", "champion": "<u>챔피언</u>"}])
     game = SimpleNamespace(seq=1, patch=None, duration_s=None)
-    return scoreboard_html(game, teams, players, pd.DataFrame(objectives, columns=["team_id", "type", "count"]), drafts)
+    return scoreboard_html(game, teams, players, pd.DataFrame(objectives, columns=["team_id", "type", "count"]), drafts,
+                           pd.DataFrame(columns=["champion"]), pd.DataFrame(columns=["player_id", "name", "quantity"]))
 
 
 def test_scoreboard_escapes_db_strings():
