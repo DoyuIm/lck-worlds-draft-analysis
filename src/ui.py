@@ -11,12 +11,15 @@ from html import escape
 import pandas as pd
 import streamlit as st
 
-from .item_names import ITEM_KO, TRINKETS
-from .rune_names import KO, TREES
+from .item_names import ITEM_ICON, ITEM_KO, TRINKETS
+from .rune_names import KO, RUNE_ICON, TREES
 
 SIDE_KO = {"blue": "블루", "red": "레드"}
 DRAKES = {"slayInfernalDrake": "화염", "slayMountainDrake": "대지", "slayOceanDrake": "바다",
           "slayCloudDrake": "바람", "slayHextechDrake": "마법공학", "slayChemtechDrake": "화학공학"}
+
+# 아이템·룬 그림은 저장소에 복사하지 않고 Riot의 공개 정적 데이터 서버에서 바로 불러온다.
+CDN = "https://ddragon.leagueoflegends.com/cdn/"
 
 CSS = """
 <style>
@@ -47,8 +50,16 @@ CSS = """
 .sb th:first-child { text-align: left; border-left: 3px solid var(--team); padding-left: 14px; overflow-wrap: anywhere; }
 .sb tbody th, .sb tbody td { font-size: .98rem; font-weight: 700; }
 .sb tbody tr { background: linear-gradient(90deg, color-mix(in srgb, var(--team) 13%, transparent), transparent 45%); }
-.sb .kda { width: 30%; }
-.sb .gold { width: 30%; }
+.sb th.who { width: 21%; }
+.sb .kda { width: 17%; }
+.sb .dmg, .sb .gold { width: 15%; }
+.sb td.inv { text-align: left; }
+.sb .icons { display: flex; flex-wrap: wrap; gap: 3px; }
+.sb .slot { position: relative; display: inline-flex; }
+.sb .slot img { width: 30px; height: 30px; border: 1px solid #6b5a30; background: #0a1622; display: block; }
+.sb .slot.ward { margin-left: 4px; }
+.sb .slot.ward img { border-radius: 50%; }
+.sb .slot i { position: absolute; right: 1px; bottom: 0; padding: 0 3px; background: #010a13; font-size: .68rem; font-style: normal; line-height: 1.2; }
 .sb .bar { height: 3px; background: #26323d; margin: 3px 0 2px auto; max-width: 150px; }
 .sb .bar i { display: block; height: 100%; background: var(--text); }
 .sb tr.top { --team: var(--gold); }
@@ -79,7 +90,17 @@ CSS = """
 .sb .rune .who { font-size: .95rem; font-weight: 700; }
 .sb .rune .key { color: var(--tree, var(--gold)); font-weight: 700; }
 .sb .items { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-.sb .item { border: 1px solid #6b5a30; padding: 1px 6px; font-size: .8rem; }
+.sb .item { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #6b5a30; padding: 0 7px 0 0; font-size: .8rem; }
+.sb .item img { width: 26px; height: 26px; }
+.sb .item:not(:has(img)) { padding-left: 7px; }
+.sb .item.ward { border-style: dashed; }
+.sb .rune .key { display: flex; align-items: center; gap: 8px; margin: 2px 0; font-size: .95rem; }
+.sb .rune .key img { width: 38px; height: 38px; }
+.sb .perks { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 3px; }
+.sb .perk { display: inline-flex; align-items: center; gap: 3px; }
+.sb .perk img { width: 22px; height: 22px; }
+.sb th .key { display: flex; align-items: center; gap: 4px; }
+.sb th .key img { width: 18px; height: 18px; }
 
 /* 시리즈 스코어 */
 .sb .series { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 4px 0 10px; }
@@ -93,6 +114,17 @@ CSS = """
   .sb .result { font-size: 1.5rem; }
   .sb th, .sb td { padding-left: 4px; padding-right: 4px; }
   .sb th:first-child { padding-left: 8px; }
+  /* 좁은 화면: 선수 한 줄 아래에 아이템을 한 줄로 내린다 */
+  .sb table, .sb thead, .sb tbody { display: block; }
+  .sb tr { display: grid; grid-template-columns: 1.25fr 1.2fr .9fr .9fr; align-items: center;
+           border-top: 1px solid var(--line); border-left: 3px solid var(--team); }
+  .sb th, .sb td, .sb th:first-child { border: 0; }
+  .sb th.who, .sb .kda, .sb .dmg, .sb .gold { width: auto; min-width: 0; }
+  .sb .bar { width: 100%; }
+  .sb thead .inv { display: none; }
+  .sb tbody th, .sb tbody td { font-size: .85rem; }
+  .sb td.inv { grid-column: 1 / -1; order: 1; padding: 0 4px 7px 8px; }
+  .sb th .sub, .sb td .sub, .sb th .key { font-size: .72rem; }
   .sb .picks { grid-template-columns: 1fr; gap: 3px; }
   .sb .pick { display: grid; grid-template-columns: 4.2em 1fr 1fr; gap: 8px; align-items: baseline; }
   .sb .series { gap: 8px; }
@@ -133,10 +165,10 @@ def kda_ratio(kills, deaths, assists) -> str:
     return f"{(kills + assists) / deaths:.1f}"
 
 
-def gold_per_min(gold, duration_s) -> str:
-    if missing(gold) or missing(duration_s) or duration_s <= 0:
+def per_min(value, duration_s) -> str:
+    if missing(value) or missing(duration_s) or duration_s <= 0:
         return "-"
-    return f"{gold / (duration_s / 60):,.0f}"
+    return f"{value / (duration_s / 60):,.0f}"
 
 
 def total(values) -> int | None:
@@ -192,22 +224,40 @@ def _tree(name) -> str:
     return name if name in TREES else ""
 
 
-def _items(rows: pd.DataFrame) -> str:
-    """세트가 끝났을 때 갖고 있던 아이템. 라인 퀘스트 보상은 산 것이 아니라서 뺀다."""
-    if rows.empty:
-        return "<div class='items sub'>아이템 기록 없음</div>"
-    bought, trinkets = [], []
+def _img(path: str | None, alt: str) -> str:
+    """이름을 대체 글자와 툴팁으로 단 그림. 그림을 모르면 빈 문자열."""
+    return f"<img src='{CDN}{path}' alt='{esc(alt)}' title='{esc(alt)}' loading='lazy'>" if path else ""
+
+
+def _bag(rows: pd.DataFrame) -> list[dict]:
+    """화면에 보일 아이템. 라인 퀘스트 보상은 산 것이 아니라서 빼고, 장신구는 맨 뒤에 둔다."""
+    out = []
     for r in rows.itertuples():
         if missing(r.name) or "Quest" in r.name or r.name == "Unleashed Teleport":  # 탑 퀘스트 보상
             continue
-        ko = ITEM_KO.get(r.name, r.name)
-        if r.name in TRINKETS:
-            trinkets.append(esc(ko))
-        else:
-            count = f" ×{int(r.quantity)}" if not missing(r.quantity) and r.quantity > 1 else ""
-            bought.append(f"<span class='item'>{esc(ko)}{count}</span>")
-    trinket = f"<span class='sub'>장신구 {', '.join(trinkets)}</span>" if trinkets else ""
-    return f"<div class='items'>{''.join(bought) or '<span>-</span>'}{trinket}</div>"
+        out.append({"ko": ITEM_KO.get(r.name, r.name), "icon": ITEM_ICON.get(r.name), "ward": r.name in TRINKETS,
+                    "n": int(r.quantity) if not missing(r.quantity) and r.quantity > 1 else 1})
+    return sorted(out, key=lambda i: i["ward"])
+
+
+def _icons(rows: pd.DataFrame) -> str:
+    """점수판 줄에 넣는 아이템 그림."""
+    slots = [f"<span class='slot{' ward' if i['ward'] else ''}'>{_img(i['icon'], i['ko']) or esc(i['ko'])}"
+             f"{'<i>' + str(i['n']) + '</i>' if i['n'] > 1 else ''}</span>" for i in _bag(rows)]
+    return f"<div class='icons'>{''.join(slots)}</div>" if slots else "-"
+
+
+def _items(rows: pd.DataFrame) -> str:
+    """세트가 끝났을 때 갖고 있던 아이템: 그림과 이름."""
+    if rows.empty:
+        return "<div class='items sub'>아이템 기록 없음</div>"
+    cells = [f"<span class='item{' ward' if i['ward'] else ''}'>{_img(i['icon'], '')}{esc(i['ko'])}"
+             f"{' ×' + str(i['n']) if i['n'] > 1 else ''}</span>" for i in _bag(rows)]
+    return f"<div class='items'>{''.join(cells) or '-'}</div>"
+
+
+def _perk(name) -> str:
+    return f"<span class='perk'>{_img(RUNE_ICON.get(name), '')}{esc(rune_ko(name))}</span>"
 
 
 def _build(tm, players: pd.DataFrame, rune_of: dict, items: pd.DataFrame) -> str:
@@ -217,16 +267,16 @@ def _build(tm, players: pd.DataFrame, rune_of: dict, items: pd.DataFrame) -> str
         if missing(p.champion):
             continue
         r = rune_of.get(p.champion)
-        if r is None:
+        if r is None or missing(r.runes):
             runes = "<span class='sub'>룬 기록 없음</span>"
         else:
             parts = split_runes(r.runes)
 
             def line(label: str, names: list[str], tree="") -> str:
-                return (f"<div class='{_tree(tree)}'><span class='{'tree' if tree else 'sub'}'>{esc(label)}</span> "
-                        f"{esc(' · '.join(map(rune_ko, names)))}</div>")
+                return (f"<div class='perks {_tree(tree)}'><span class='{'tree' if tree else 'sub'}'>{esc(label)}</span>"
+                        f"{''.join(map(_perk, names))}</div>")
 
-            runes = f"<div class='key {_tree(r.primary_tree)}'>{esc(rune_ko(r.keystone))}</div>" + (
+            runes = f"<div class='key {_tree(r.primary_tree)}'>{_perk(r.keystone)}</div>" + (
                 line(rune_ko(r.primary_tree), parts["main"][1:], r.primary_tree)
                 + line(rune_ko(r.secondary_tree), parts["sub"], r.secondary_tree)
                 + line("파편", parts["shards"]) if parts else "<div class='sub'>세부 룬 기록이 완전하지 않음</div>")
@@ -236,18 +286,25 @@ def _build(tm, players: pd.DataFrame, rune_of: dict, items: pd.DataFrame) -> str
             f"<div class='runes'>{''.join(cells) or '-'}</div></div>")
 
 
-def _player(p, duration_s, top_gold, rune=None) -> str:
-    has_gold = not missing(p.net_worth)
-    top = has_gold and top_gold and p.net_worth == top_gold
-    width = 100 * p.net_worth / top_gold if has_gold and top_gold else 0
-    key = "" if rune is None else f"<div class='key {_tree(rune.primary_tree)}'>{esc(rune_ko(rune.keystone))}</div>"
+def _bar(value, top, digits: str) -> str:
+    """숫자, 세트 최댓값 대비 막대, 아래 보조 글자."""
+    width = 100 * value / top if top and not missing(value) else 0
+    return f"{num(value)}<div class='bar'><i style='width:{width:.0f}%'></i></div><div class='sub'>{digits}</div>"
+
+
+def _player(p, duration_s, top_gold, top_damage, rune, items: pd.DataFrame) -> str:
+    top = top_gold and not missing(p.net_worth) and p.net_worth == top_gold
+    damage = None if rune is None else rune.damage
+    star = "★ " if top_damage and not missing(damage) and damage == top_damage else ""
+    key = "" if rune is None or missing(rune.keystone) else (
+        f"<div class='key {_tree(rune.primary_tree)}'>{_perk(rune.keystone)}</div>")
     return (
-        f"<tr{' class=top' if top else ''}><th scope='row'>{esc(p.name)}<div class='sub'>{esc(p.champion)}</div>"
-        f"{key}</th>"
+        f"<tr{' class=top' if top else ''}><th scope='row' class='who'>{esc(p.name)}<div class='sub'>{esc(p.champion)}</div>"
+        f"{key}</th><td class='inv'>{_icons(items)}</td>"
         f"<td class='kda'>{num(p.kills)} / {num(p.deaths)} / {num(p.assists)}"
         f"<div class='sub'>KDA {kda_ratio(p.kills, p.deaths, p.assists)}</div></td>"
-        f"<td class='gold'>{num(p.net_worth)}<div class='bar'><i style='width:{width:.0f}%'></i></div>"
-        f"<div class='sub'>{gold_per_min(p.net_worth, duration_s)} / 분</div></td></tr>"
+        f"<td class='dmg'>{star}{_bar(damage, top_damage, per_min(damage, duration_s) + ' / 분')}</td>"
+        f"<td class='gold'>{_bar(p.net_worth, top_gold, per_min(p.net_worth, duration_s) + ' / 분')}</td></tr>"
     )
 
 
@@ -280,6 +337,8 @@ def scoreboard_html(game, teams: pd.DataFrame, players: pd.DataFrame, objectives
     top_gold = players.net_worth.max()
     top_gold = None if missing(top_gold) else top_gold
     rune_of = {r.champion: r for r in runes.itertuples()}
+    top_damage = runes.damage.max() if len(runes) else None
+    top_damage = None if missing(top_damage) else top_damage
     blocks = []
     for tm in teams.itertuples():
         pl = players[players.team_id == tm.team_id]
@@ -293,15 +352,19 @@ def scoreboard_html(game, teams: pd.DataFrame, players: pd.DataFrame, objectives
             f"{num(total(pl.assists))}</span>"
             f"<span class='total'><span class='sub'>골드</span> {num(tm.net_worth)}</span></div>"
             f"{_objectives(counts)}"
-            "<table><thead><tr><th scope='col'>선수 / 챔피언</th><th scope='col' class='kda'>K / D / A</th>"
+            "<table><thead><tr><th scope='col' class='who'>선수 / 챔피언</th><th scope='col' class='inv' style='text-align:left'>아이템</th>"
+            "<th scope='col' class='kda'>K / D / A</th><th scope='col' class='dmg'>피해량</th>"
             "<th scope='col' class='gold'>골드</th></tr></thead><tbody>"
-            f"{''.join(_player(p, game.duration_s, top_gold, rune_of.get(p.champion)) for p in pl.itertuples())}</tbody></table></section>"
+            + "".join(_player(p, game.duration_s, top_gold, top_damage, rune_of.get(p.champion),
+                              items[items.player_id == p.player_id]) for p in pl.itertuples())
+            + "</tbody></table></section>"
         )
     return (
         f"<div class='sb'><div class='panel'><div class='result'>{result}</div>"
         f"<div class='sub'>세트 {num(game.seq)} · 패치 {esc(game.patch)} · 경기 시간 {fmt_duration(game.duration_s)}</div>"
         f"{''.join(blocks)}<div class='sub note'>금색 줄은 이 세트에서 골드가 가장 많은 선수입니다. "
-        "막대는 그 선수의 골드를 기준으로 한 비율입니다.</div>"
+        "피해량은 챔피언에게 준 피해이고 ★은 이 세트의 최고 기록입니다. "
+        "막대는 각각 이 세트의 최댓값을 기준으로 한 비율입니다. 아이템 이름은 아래 '룬과 아이템'에 있습니다.</div>"
         "<div class='title'>룬과 아이템</div><div class='sub'>아이템은 세트가 끝났을 때 갖고 있던 것입니다. "
         "산 순서와 중간에 판 아이템은 데이터에 없습니다.</div>"
         f"{''.join(_build(tm, players[players.team_id == tm.team_id], rune_of, items) for tm in teams.itertuples())}"

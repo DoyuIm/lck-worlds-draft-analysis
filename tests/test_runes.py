@@ -64,6 +64,14 @@ def test_store_leaves_out_players_without_runes(conn):
     assert (r["rows"], r["no_runes"]) == (9, 1)
 
 
+def test_store_keeps_damage_and_leaves_missing_damage_empty(conn):
+    rows = source_rows(conn, "sample-001-g1")
+    rows[0]["damage"], rows[1]["damage"], rows[2]["damage"] = "12345", "", "0"
+    assert store(conn, rows)["damage"] == 2
+    got = dict(conn.execute("SELECT champion, damage FROM player_rune").fetchall())
+    assert [got[rows[i]["champion"]] for i in range(4)] == [12345, None, 0, None]
+
+
 def test_norm_ignores_spelling_differences():
     assert norm("Kai'Sa") == norm("KaiSa") and norm("Dr. Mundo") == norm("Dr Mundo")
     assert norm("Nunu & Willump") == norm("Nunu")
@@ -94,7 +102,7 @@ def test_rune_panel_shows_champion_and_marks_missing():
                           ("1", "Top Lane Quest Reward", 1), ("2", "<i>새 아이템</i>", 1)],
                          columns=["player_id", "name", "quantity"])
     html = _build(team, players, {r.champion: r for r in runes.itertuples()}, items)
-    assert "삼위일체</span>" in html and "제어 와드 ×2" in html and "장신구 예언자의 렌즈" in html
+    assert "삼위일체</span>" in html and "제어 와드 ×2" in html and "예언자의 렌즈</span>" in html
     assert "Quest" not in html and "&lt;i&gt;새 아이템" in html and html.count("아이템 기록 없음") == 1
     assert "&lt;b&gt;가" in html and "<b>가" not in html
     assert "정복자" in html and "승전보" in html and "마법의 신발" in html and "공격 속도" in html

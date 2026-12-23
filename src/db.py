@@ -100,7 +100,7 @@ CREATE TABLE IF NOT EXISTS draft_action (
     champion TEXT,
     PRIMARY KEY (game_id, seq)
 );
--- 룬은 GRID에 없어 Leaguepedia에서 따로 가져온다 (src/runes.py). 출처를 섞지 않도록 표를 나눈다.
+-- 룬과 챔피언에게 준 피해량(damage)은 GRID에 없어 Leaguepedia에서 따로 가져온다 (src/runes.py). 출처를 섞지 않도록 표를 나눈다.
 CREATE TABLE IF NOT EXISTS player_rune (
     game_id        TEXT NOT NULL REFERENCES game(game_id),
     champion       TEXT NOT NULL,
@@ -108,6 +108,7 @@ CREATE TABLE IF NOT EXISTS player_rune (
     primary_tree   TEXT,
     secondary_tree TEXT,
     runes          TEXT,
+    damage         INTEGER,
     source_game    TEXT,
     PRIMARY KEY (game_id, champion)
 );
@@ -192,6 +193,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
     cols = {r[1] for r in conn.execute("PRAGMA table_info(series)")}
     if "stage" not in cols:
         conn.execute("ALTER TABLE series ADD COLUMN stage TEXT")
+        conn.commit()
+    if "damage" not in {r[1] for r in conn.execute("PRAGMA table_info(player_rune)")}:
+        conn.execute("ALTER TABLE player_rune ADD COLUMN damage INTEGER")
         conn.commit()
 
 

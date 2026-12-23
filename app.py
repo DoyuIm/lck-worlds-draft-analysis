@@ -123,7 +123,7 @@ for tab, g in zip(tabs, games.itertuples()):
         players = q("SELECT player_id, team_id, slot, name, champion, kills, deaths, assists, net_worth "
                     "FROM game_player WHERE game_id = ? ORDER BY team_id, slot", g.game_id)
 
-        runes = q("SELECT champion, keystone, primary_tree, secondary_tree, runes FROM player_rune WHERE game_id = ?",
+        runes = q("SELECT champion, keystone, primary_tree, secondary_tree, runes, damage FROM player_rune WHERE game_id = ?",
                   g.game_id)
         items = q("SELECT player_id, name, quantity FROM game_player_item WHERE game_id = ? ORDER BY player_id, seq",
                   g.game_id)
@@ -145,6 +145,7 @@ for tab, g in zip(tabs, games.itertuples()):
                 hide_index=True, width="stretch", height=740,
             )
 
+st.caption("아이템과 룬 그림: Riot Games Data Dragon. 이 프로젝트는 Riot Games가 만들거나 보증한 것이 아닙니다.")
 st.caption("가상 데이터 · 비공식 · 비상업적 학습·포트폴리오 용도" if IS_SAMPLE else
-           "데이터: Riot Games Open Access powered by GRID · 룬: [Leaguepedia](https://lol.fandom.com) "
+           "데이터: Riot Games Open Access powered by GRID · 룬과 피해량: [Leaguepedia](https://lol.fandom.com) "
            "([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)) · 비공식 · 비상업적 학습·포트폴리오 용도")

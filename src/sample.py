@@ -78,13 +78,15 @@ def fill_sample(conn: sqlite3.Connection, seed: int = 2026) -> None:
                                          "won": int(wins[t] > best_of // 2)}, ("series_id", "team_id"))
     rune_rng = random.Random(seed + 1)  # 룬과 아이템이 경기 결과의 난수 순서를 바꾸지 않게 따로 뽑는다
     item_rng = random.Random(seed + 2)
+    damage_rng = random.Random(seed + 3)
     for gid, pid, champ in conn.execute(
             "SELECT game_id, player_id, champion FROM game_player ORDER BY game_id, player_id").fetchall():
         names = [item_rng.choice(BOOTS), *item_rng.sample(ITEMS, item_rng.randint(2, 5)), item_rng.choice(WARDS)]
         for n, name in enumerate(names, 1):
             upsert(conn, "game_player_item", {"game_id": gid, "player_id": pid, "seq": n, "name": name, "quantity": 1},
                    ("game_id", "player_id", "seq"))
-        upsert(conn, "player_rune", {"game_id": gid, "champion": champ, **_rune_page(rune_rng)},
+        upsert(conn, "player_rune", {"game_id": gid, "champion": champ, **_rune_page(rune_rng),
+                                      "damage": damage_rng.randint(5000, 40000)},
                ("game_id", "champion"))
     conn.commit()
 

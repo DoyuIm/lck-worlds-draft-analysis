@@ -1,6 +1,6 @@
-"""선수별 룬 수집: Leaguepedia → player_rune.
+"""선수별 룬과 피해량 수집: Leaguepedia → player_rune.
 
-GRID Open Access에는 룬이 없어 Leaguepedia(https://lol.fandom.com, CC BY-SA 3.0)의 공개 API에서 가져온다.
+GRID Open Access에는 룬과 챔피언에게 준 피해량이 없어 Leaguepedia(https://lol.fandom.com, CC BY-SA 3.0)의 공개 API에서 가져온다.
 두 출처에는 공통 ID가 없으므로 시작 시각이 가깝고 픽 10개가 모두 같은 세트만 연결한다.
 연결되지 않거나 후보가 둘 이상이면 저장하지 않고 건수만 알린다.
 
@@ -27,7 +27,7 @@ WAIT = 60.0  # 한도에 걸렸을 때 쉬는 시간(초)
 RETRIES = 4
 MAX_DIFF = timedelta(days=1)
 FIELDS = {"Link": "player", "Champion": "champion", "KeystoneRune": "keystone", "PrimaryTree": "primary_tree",
-          "SecondaryTree": "secondary_tree", "Runes": "runes", "DateTime_UTC": "at", "GameId": "source_game"}
+          "SecondaryTree": "secondary_tree", "Runes": "runes", "DamageToChampions": "damage", "DateTime_UTC": "at", "GameId": "source_game"}
 WHERE = "SP.OverviewPage LIKE 'LCK/2026%' OR SP.OverviewPage LIKE '2026 Season World Championship/%'"
 
 
@@ -87,7 +87,7 @@ def store(conn: sqlite3.Connection, rows: list[dict]) -> dict:
         games[gid]["at"] = at
         games[gid]["champs"][norm(champ)] = champ
 
-    result = {"games": len(games), "matched": 0, "unmatched": [], "rows": 0, "no_runes": 0}
+    result = {"games": len(games), "matched": 0, "unmatched": [], "rows": 0, "no_runes": 0, "damage": 0}
     for gid, g in games.items():
         found = [sid for at, sid in by_picks.get(frozenset(g["champs"]), [])
                  if g["at"] and abs(at - _time(g["at"])) <= MAX_DIFF]
@@ -96,12 +96,17 @@ def store(conn: sqlite3.Connection, rows: list[dict]) -> dict:
             continue
         result["matched"] += 1
         for r in source[found[0]]:
+            damage = r.get("damage")
+            damage = int(damage) if damage not in (None, "") else None
             if not r["runes"]:
                 result["no_runes"] += 1
-                continue
+                if damage is None:
+                    continue
+            result["damage"] += damage is not None
             upsert(conn, "player_rune", {
                 "game_id": gid, "champion": g["champs"][norm(r["champion"])],
                 **{k: r[k] or None for k in ("keystone", "primary_tree", "secondary_tree", "runes", "source_game")},
+                "damage": damage,
             }, ("game_id", "champion"))
             result["rows"] += 1
     conn.commit()
@@ -111,7 +116,7 @@ def store(conn: sqlite3.Connection, rows: list[dict]) -> dict:
 def main() -> None:
     conn = connect()
     r = store(conn, fetch())
-    print(f"세트 {r['matched']}/{r['games']}개 연결, 룬 {r['rows']}건 저장, 원본에 룬이 없는 선수 {r['no_runes']}건")
+    print(f"세트 {r['matched']}/{r['games']}개 연결, 선수 {r['rows']}건 저장(피해량 {r['damage']}건), 원본에 룬이 없는 선수 {r['no_runes']}건")
     for gid in r["unmatched"]:
         row = conn.execute(
             """SELECT s.scheduled_at, g.seq, (SELECT GROUP_CONCAT(name, ' vs ') FROM game_team WHERE game_id = g.game_id)
