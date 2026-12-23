@@ -11,6 +11,8 @@ from html import escape
 import pandas as pd
 import streamlit as st
 
+from .rune_names import KO
+
 SIDE_KO = {"blue": "블루", "red": "레드"}
 DRAKES = {"slayInfernalDrake": "화염", "slayMountainDrake": "대지", "slayOceanDrake": "바다",
           "slayCloudDrake": "바람", "slayHextechDrake": "마법공학", "slayChemtechDrake": "화학공학"}
@@ -62,6 +64,13 @@ CSS = """
 .sb .picks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .sb .pick { background: #0a1622; border: 1px solid var(--line); padding: 6px 8px; overflow-wrap: anywhere; }
 .sb .pick b { display: block; font-size: .95rem; }
+
+/* 룬 */
+.sb th .key { color: var(--gold); font-size: .8rem; font-weight: 600; }
+.sb .runes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 6px; margin-top: 6px; }
+.sb .rune { background: #0a1622; border: 1px solid var(--line); padding: 8px 10px; font-size: .85rem; overflow-wrap: anywhere; }
+.sb .rune .who { font-size: .95rem; font-weight: 700; }
+.sb .rune .key { color: var(--gold); font-weight: 700; }
 
 /* 시리즈 스코어 */
 .sb .series { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 4px 0 10px; }
@@ -159,12 +168,47 @@ def _objectives(counts: dict[str, int]) -> str:
     return f"<div class='objs'>{''.join(cells)}</div>"
 
 
-def _player(p, duration_s, top_gold) -> str:
+def rune_ko(name) -> str:
+    """룬의 한국어 이름. 표에 없으면 원문을 그대로 쓴다."""
+    return "-" if missing(name) or name == "" else KO.get(name, str(name))
+
+
+def split_runes(text) -> dict[str, list[str]] | None:
+    """쉼표로 이은 룬 9개를 주 빌드 4·보조 빌드 2·능력치 파편 3으로 나눈다. 개수가 다르면 None."""
+    names = [] if missing(text) else [n.strip() for n in str(text).split(",") if n.strip()]
+    return {"main": names[:4], "sub": names[4:6], "shards": names[6:]} if len(names) == 9 else None
+
+
+def _runes(tm, players: pd.DataFrame, rune_of: dict) -> str:
+    """팀의 챔피언마다 룬 한 칸."""
+    cells = []
+    for p in players.itertuples():
+        if missing(p.champion):
+            continue
+        r = rune_of.get(p.champion)
+        who = f"<div class='who'>{esc(p.champion)} <span class='sub'>{esc(p.name)}</span></div>"
+        if r is None:
+            cells.append(f"<div class='rune'>{who}<span class='sub'>룬 기록 없음</span></div>")
+            continue
+        parts = split_runes(r.runes)
+
+        def line(label: str, names: list[str]) -> str:
+            return f"<div><span class='sub'>{esc(label)}</span> {esc(' · '.join(map(rune_ko, names)))}</div>"
+
+        detail = (line(rune_ko(r.primary_tree), parts["main"][1:]) + line(rune_ko(r.secondary_tree), parts["sub"])
+                  + line("파편", parts["shards"])) if parts else "<div class='sub'>세부 룬 기록이 완전하지 않음</div>"
+        cells.append(f"<div class='rune'>{who}<div class='key'>{esc(rune_ko(r.keystone))}</div>{detail}</div>")
+    return (f"<div class='draft {_side(tm.side)}'><span class='name'>{esc(tm.name)}</span>"
+            f"<div class='runes'>{''.join(cells) or '-'}</div></div>")
+
+
+def _player(p, duration_s, top_gold, rune=None) -> str:
     has_gold = not missing(p.net_worth)
     top = has_gold and top_gold and p.net_worth == top_gold
     width = 100 * p.net_worth / top_gold if has_gold and top_gold else 0
     return (
-        f"<tr{' class=top' if top else ''}><th scope='row'>{esc(p.name)}<div class='sub'>{esc(p.champion)}</div></th>"
+        f"<tr{' class=top' if top else ''}><th scope='row'>{esc(p.name)}<div class='sub'>{esc(p.champion)}</div>"
+        f"{'' if rune is None else f'<div class=key>{esc(rune_ko(rune.keystone))}</div>'}</th>"
         f"<td class='kda'>{num(p.kills)} / {num(p.deaths)} / {num(p.assists)}"
         f"<div class='sub'>KDA {kda_ratio(p.kills, p.deaths, p.assists)}</div></td>"
         f"<td class='gold'>{num(p.net_worth)}<div class='bar'><i style='width:{width:.0f}%'></i></div>"
@@ -194,12 +238,13 @@ def _draft(tm, drafts: pd.DataFrame, players: pd.DataFrame) -> str:
 
 
 def scoreboard_html(game, teams: pd.DataFrame, players: pd.DataFrame, objectives: pd.DataFrame,
-                    drafts: pd.DataFrame) -> str:
+                    drafts: pd.DataFrame, runes: pd.DataFrame | None = None) -> str:
     """한 세트의 점수판과 밴픽. teams는 보여 줄 순서대로 정렬해 넘긴다."""
     winner = teams[teams.won == 1]
     result = f"{esc(winner.name.iloc[0])} 승리" if len(winner) else "승자 미확인"
     top_gold = players.net_worth.max()
     top_gold = None if missing(top_gold) else top_gold
+    rune_of = {} if runes is None else {r.champion: r for r in runes.itertuples()}
     blocks = []
     for tm in teams.itertuples():
         pl = players[players.team_id == tm.team_id]
@@ -215,12 +260,14 @@ def scoreboard_html(game, teams: pd.DataFrame, players: pd.DataFrame, objectives
             f"{_objectives(counts)}"
             "<table><thead><tr><th scope='col'>선수 / 챔피언</th><th scope='col' class='kda'>K / D / A</th>"
             "<th scope='col' class='gold'>골드</th></tr></thead><tbody>"
-            f"{''.join(_player(p, game.duration_s, top_gold) for p in pl.itertuples())}</tbody></table></section>"
+            f"{''.join(_player(p, game.duration_s, top_gold, rune_of.get(p.champion)) for p in pl.itertuples())}</tbody></table></section>"
         )
     return (
         f"<div class='sb'><div class='panel'><div class='result'>{result}</div>"
         f"<div class='sub'>세트 {num(game.seq)} · 패치 {esc(game.patch)} · 경기 시간 {fmt_duration(game.duration_s)}</div>"
         f"{''.join(blocks)}<div class='sub note'>금색 줄은 이 세트에서 골드가 가장 많은 선수입니다. "
         "막대는 그 선수의 골드를 기준으로 한 비율입니다.</div>"
+        f"<div class='title'>룬</div>"
+        f"{''.join(_runes(tm, players[players.team_id == tm.team_id], rune_of) for tm in teams.itertuples())}"
         f"<div class='title'>밴픽</div>{''.join(_draft(tm, drafts, players) for tm in teams.itertuples())}</div></div>"
     )

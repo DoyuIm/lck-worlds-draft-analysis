@@ -123,7 +123,10 @@ for tab, g in zip(tabs, games.itertuples()):
         players = q("SELECT team_id, slot, name, champion, kills, deaths, assists, net_worth "
                     "FROM game_player WHERE game_id = ? ORDER BY team_id, slot", g.game_id)
 
-        st.html(scoreboard_html(g, t, players, obj, drafts))
+        runes = q("SELECT champion, keystone, primary_tree, secondary_tree, runes FROM player_rune WHERE game_id = ?",
+                  g.game_id)
+
+        st.html(scoreboard_html(g, t, players, obj, drafts, runes))
 
         with st.expander("밴픽 전체 순서"):
             name_of = dict(zip(t.team_id, t.name))
@@ -141,4 +144,5 @@ for tab, g in zip(tabs, games.itertuples()):
             )
 
 st.caption("가상 데이터 · 비공식 · 비상업적 학습·포트폴리오 용도" if IS_SAMPLE else
-           "데이터: Riot Games Open Access powered by GRID · 비공식 · 비상업적 학습·포트폴리오 용도")
+           "데이터: Riot Games Open Access powered by GRID · 룬: [Leaguepedia](https://lol.fandom.com) "
+           "([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)) · 비공식 · 비상업적 학습·포트폴리오 용도")

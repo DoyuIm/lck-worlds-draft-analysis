@@ -91,6 +91,17 @@ CREATE TABLE IF NOT EXISTS draft_action (
     champion TEXT,
     PRIMARY KEY (game_id, seq)
 );
+-- 룬은 GRID에 없어 Leaguepedia에서 따로 가져온다 (src/runes.py). 출처를 섞지 않도록 표를 나눈다.
+CREATE TABLE IF NOT EXISTS player_rune (
+    game_id        TEXT NOT NULL REFERENCES game(game_id),
+    champion       TEXT NOT NULL,
+    keystone       TEXT,
+    primary_tree   TEXT,
+    secondary_tree TEXT,
+    runes          TEXT,
+    source_game    TEXT,
+    PRIMARY KEY (game_id, champion)
+);
 CREATE TABLE IF NOT EXISTS validation_issue (
     series_id   TEXT NOT NULL,
     game_seq    INTEGER NOT NULL DEFAULT 0,

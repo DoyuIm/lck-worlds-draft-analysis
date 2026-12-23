@@ -100,6 +100,7 @@ python -m src.collect --tournament 827842 --tournament 829037 --tournament 83018
 python -m src.aggregate                      # 픽밴 집계 → data/aggregate.csv
 python -m src.revalidate                     # 저장된 원본으로 검증만 다시 (API 호출 없음)
 streamlit run app.py                         # 경기 리뷰 화면 + 왼쪽 메뉴의 'LCK vs 월즈 비교'
+python -m src.runes                          # 룬 수집 (Leaguepedia, 수집한 세트에 연결. 2~3분)
 SAMPLE_DATA=1 streamlit run app.py           # 가상 데이터로 화면만 보기 (API 키·수집 불필요)
 pytest                                       # 가상 데이터 테스트
 ```
@@ -113,6 +114,7 @@ pytest                                       # 가상 데이터 테스트
 - **보정 픽률:** 양 팀 픽에 의한 소진, 1세트와 2세트 이후 분모, Bo1 제외, 동률 처리를 가상 데이터로 확인한다 (`tests/test_fearless.py`).
 - **선수별 챔피언 풀:** 대회별 분자·분모, 챔피언이 빈 교체 선수 제외, 미종료 세트와 LCK Cup 제외, 같은 세트 수 기준값을 가상 데이터로 확인한다 (`tests/test_players.py`).
 - **가상 데이터:** 세트마다 밴·픽 10개씩, 피어리스 규칙, 스코어와 세트 승리 수의 일치, 실제 이름이 없는 것을 확인하고, 네 화면이 가상 데이터로 오류 없이 열리는지 본다 (`tests/test_sample.py`).
+- **룬 (Leaguepedia):** GRID Open Access에는 룬이 없어 [Leaguepedia](https://lol.fandom.com)(CC BY-SA 3.0)에서 가져와 `player_rune`에 따로 저장한다. 시작 시각 차이가 하루 이내이고 픽 10개가 모두 같은 세트만 연결한다. 2026년 599세트 중 598세트(5,980건)를 연결했고, Gen.G vs Dplus KIA 8/1 1세트는 Leaguepedia에 기록이 없어 비워 두었다 (`tests/test_runes.py`).
 - **누락 기록:** 빠진 값은 NULL로 두고 `validation_issue`에 남긴다. 재수집하면 해결된 이슈는 지워진다.
 
 ### 검증 기록
@@ -160,6 +162,8 @@ app.py             # Streamlit 경기 리뷰 화면
 pages/             # Streamlit 추가 화면 (LCK vs 월즈 비교, 피어리스 효과, 선수별 챔피언 풀)
 src/sample.py      # 공개 배포용 가상 데이터 생성
 src/app_data.py    # 화면이 쓸 DB 선택 (수집한 DB가 없으면 가상 데이터)
+src/runes.py       # 선수별 룬 수집·세트 연결 (Leaguepedia)
+src/rune_names.py  # 룬 한국어 이름과 빌드 구성 (Riot Data Dragon)
 src/ui.py          # 화면 공통 스타일, 경기 점수판 HTML (KDA·분당 골드 계산)
 .streamlit/        # 화면 색·글꼴 테마
 tests/             # 가상 데이터 기반 테스트

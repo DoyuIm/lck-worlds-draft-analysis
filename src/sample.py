@@ -11,6 +11,7 @@ import sqlite3
 from datetime import datetime, timedelta
 
 from .db import upsert
+from .rune_names import TREES
 
 LCK_TEAMS = {"A": "가상 팀 A", "B": "가상 팀 B", "C": "가상 팀 C", "D": "가상 팀 D"}
 TEAMS = {**LCK_TEAMS, "X": "가상 해외 팀 X", "Y": "가상 해외 팀 Y"}
@@ -31,6 +32,16 @@ def _schedule() -> list[tuple[str, int, str, str]]:
     out += [("W", 1, t, o) for t in ("A", "B", "C") for o in ("X", "Y")]
     out += [("W", 5, "A", "X"), ("W", 5, "B", "Y"), ("W", 5, "C", "X"), ("W", 5, "A", "B")]
     return out
+
+
+def _rune_page(rng: random.Random) -> dict:
+    """규칙에 맞는 룬 한 벌: 주 빌드 4개, 보조 빌드 2개, 능력치 파편 3개."""
+    primary, secondary = rng.sample(list(TREES), 2)
+    main = [rng.choice(slot) for slot in TREES[primary]]
+    sub = [rng.choice(slot) for slot in rng.sample(TREES[secondary][1:], 2)]
+    shards = [rng.choice(("Attack Speed", "Adaptive Force", "Ability Haste")), "Adaptive Force", "Health"]
+    return {"keystone": main[0], "primary_tree": primary, "secondary_tree": secondary,
+            "runes": ",".join(main + sub + shards)}
 
 
 def fill_sample(conn: sqlite3.Connection, seed: int = 2026) -> None:
@@ -61,6 +72,11 @@ def fill_sample(conn: sqlite3.Connection, seed: int = 2026) -> None:
         for t in (a, b):
             upsert(conn, "series_team", {"series_id": sid, "team_id": t, "name": TEAMS[t], "score": wins[t],
                                          "won": int(wins[t] > best_of // 2)}, ("series_id", "team_id"))
+    rune_rng = random.Random(seed + 1)  # 룬이 경기 결과의 난수 순서를 바꾸지 않게 따로 뽑는다
+    for gid, champ in conn.execute(
+            "SELECT game_id, champion FROM game_player ORDER BY game_id, player_id").fetchall():
+        upsert(conn, "player_rune", {"game_id": gid, "champion": champ, **_rune_page(rune_rng)},
+               ("game_id", "champion"))
     conn.commit()
 
 
