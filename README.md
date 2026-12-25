@@ -99,7 +99,7 @@ python -m src.collect --tournament 831629    # 예: Worlds 2026 수집
 python -m src.collect --tournament 827842 --tournament 829037 --tournament 830184   # LCK 2026 (Cup·Split 2·Split 3)
 python -m src.aggregate                      # 픽밴 집계 → data/aggregate.csv
 python -m src.revalidate                     # 저장된 원본으로 검증만 다시 (API 호출 없음)
-streamlit run app.py                         # 경기 리뷰 화면 + 왼쪽 메뉴의 'LCK vs 월즈 비교'
+streamlit run app.py                         # 프로젝트 소개 화면 + 왼쪽 메뉴의 분석 화면 4개
 python -m src.runes                          # 룬·피해량 수집 (Leaguepedia, 수집한 세트에 연결. 2~3분)
 SAMPLE_DATA=1 streamlit run app.py           # 가상 데이터로 화면만 보기 (API 키·수집 불필요)
 pytest                                       # 가상 데이터 테스트
@@ -113,7 +113,7 @@ pytest                                       # 가상 데이터 테스트
 - **집계 분자·분모:** 분모는 조건에 맞는 끝난 세트 수, 분자는 그 세트 중 해당 챔피언이 픽·밴된 세트 수다. 가상 데이터로 대회 분리, 진영 필터, 상대 지역, 미종료 세트 제외를 확인한다 (`tests/test_aggregate.py`).
 - **보정 픽률:** 양 팀 픽에 의한 소진, 1세트와 2세트 이후 분모, Bo1 제외, 동률 처리를 가상 데이터로 확인한다 (`tests/test_fearless.py`).
 - **선수별 챔피언 풀:** 대회별 분자·분모, 챔피언이 빈 교체 선수 제외, 미종료 세트와 LCK Cup 제외, 같은 세트 수 기준값을 가상 데이터로 확인한다 (`tests/test_players.py`).
-- **가상 데이터:** 세트마다 밴·픽 10개씩, 피어리스 규칙, 스코어와 세트 승리 수의 일치, 실제 이름이 없는 것을 확인하고, 네 화면이 가상 데이터로 오류 없이 열리는지 본다 (`tests/test_sample.py`).
+- **가상 데이터:** 세트마다 밴·픽 10개씩, 피어리스 규칙, 스코어와 세트 승리 수의 일치, 실제 이름이 없는 것을 확인하고, 다섯 화면이 가상 데이터로 오류 없이 열리는지 본다 (`tests/test_sample.py`).
 - **룬과 피해량 (Leaguepedia):** GRID Open Access에는 룬과 챔피언에게 준 피해량이 없어(GRID의 `damageDealt`는 미니언·정글 피해까지 합친 값) [Leaguepedia](https://lol.fandom.com)(CC BY-SA 3.0)에서 가져와 `player_rune`에 따로 저장한다. 시작 시각 차이가 하루 이내이고 픽 10개가 모두 같은 세트만 연결한다. 2026년 599세트 중 598세트(5,980건)를 연결했고, Gen.G vs Dplus KIA 8/1 1세트는 Leaguepedia에 기록이 없어 비워 두었다 (`tests/test_runes.py`).
 - **아이템 (GRID):** 세트가 끝났을 때 갖고 있던 아이템을 `game_player_item`에 저장한다. 구매 순서와 중간에 판 아이템은 받지 않으므로 표시하지 않는다. 라인 퀘스트 보상은 저장하되 화면에서는 뺀다 (`tests/test_store.py`, `tests/test_runes.py`).
 - **그림:** 아이템·룬 그림은 저장소에 복사하지 않고 Riot Data Dragon 서버 주소로 불러온다. 이 프로젝트는 Riot Games가 만들거나 보증한 것이 아니다.
@@ -160,8 +160,8 @@ src/revalidate.py  # 저장된 원본으로 검증 재실행
 .github/workflows/ # GitHub Actions (PR·main push마다 pytest)
 src/fearless.py    # 피어리스 소진 계산, 세트 번호별 분포, 보정 픽률
 src/players.py     # 선수별 챔피언 풀, 같은 세트 수 기준값
-app.py             # Streamlit 경기 리뷰 화면
-pages/             # Streamlit 추가 화면 (LCK vs 월즈 비교, 피어리스 효과, 선수별 챔피언 풀)
+app.py             # Streamlit 시작 파일 (메뉴)
+pages/             # Streamlit 화면 (프로젝트 소개, 경기 리뷰, LCK vs 월즈 비교, 피어리스 효과, 선수별 챔피언 풀)
 src/sample.py      # 공개 배포용 가상 데이터 생성
 src/app_data.py    # 화면이 쓸 DB 선택 (수집한 DB가 없으면 가상 데이터)
 src/runes.py       # 선수별 룬 수집·세트 연결 (Leaguepedia)
