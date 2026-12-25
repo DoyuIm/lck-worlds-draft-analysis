@@ -11,6 +11,7 @@ import streamlit as st
 
 from src.aggregate import carryover, draft_rates, meta_rates, patch_counts, pick_priority, tournament_ids
 from src.app_data import open_db
+from src.intervals import DESIGN_EFFECT, difference, is_clear, wilson
 from src.ui import apply_style
 
 st.set_page_config(page_title="LCK vs 월즈 밴픽 비교", layout="wide")
@@ -29,6 +30,19 @@ def rows_height(n: int) -> int:
 
 def cell(n: int, d: int) -> str:
     return f"{n / d:.0%} ({n}/{d})" if d else "-"
+
+
+def cell_ci(n: int, d: int, kind: str) -> str:
+    """'31% (4/13) [13~58]': 비율, 횟수, 95% 구간."""
+    ci = wilson(n, d, DESIGN_EFFECT[kind])
+    return f"{cell(n, d)} [{ci[0] * 100:.0f}~{ci[1] * 100:.0f}]" if ci else "-"
+
+
+def diff_cell(diff, clear: bool) -> str:
+    if diff is None:
+        return "-"
+    d, lo, hi = (round(v * 100) for v in diff)
+    return f"{d:+d}%p [{lo:+d}~{hi:+d}]" + (" ●" if clear else "")
 
 
 def prio(p: dict | None) -> str:
@@ -112,16 +126,39 @@ z = {"pick": 0, "ban": 0, "banned_against": 0}
 
 picked = sorted({c for c, r in L.items() if r["pick"]} | {c for c, r in W.items() if r["pick"]},
                 key=lambda c: (-(L.get(c, z)["pick"] / max(lck.games, 1) + W.get(c, z)["pick"] / max(wld.games, 1)), c))
+def gap(c: str, kind: str):
+    """월즈 비율 - LCK 비율과 95% 구간."""
+    return difference(W.get(c, z)[kind], wld.games, L.get(c, z)[kind], lck.games, DESIGN_EFFECT[kind])
+
+
+def clear_champs(champs: list[str], kind: str) -> list[str]:
+    """표에 안 보이는 챔피언까지 한꺼번에 비교해도 차이를 우연으로 보기 어려운 챔피언."""
+    return [c for c in champs if is_clear(W.get(c, z)[kind], wld.games, L.get(c, z)[kind], lck.games,
+                                          DESIGN_EFFECT[kind], compared=len(champs))]
+
+
+def clear_note(champs: list[str], clear: list[str]) -> str:
+    return (f"챔피언 {len(champs)}개 중 LCK와 월즈의 차이를 우연으로 보기 어려운 것(●)은 **{len(clear)}개**입니다"
+            + (f": {', '.join(clear)}" if clear else "") + ".")
+
+
 st.subheader("픽")
+pick_clear = clear_champs(picked, "pick")
+st.markdown(clear_note(picked, pick_clear))
+st.caption("대괄호는 95% 구간입니다. 세트가 적을수록 넓어집니다. ● = 우연으로 보기 어려운 차이. "
+           "챔피언을 한꺼번에 비교하는 만큼 95% 구간보다 엄격한 기준이지만, "
+           "세트가 10개보다 적으면 우연히 붙을 가능성이 커집니다. ●가 없다고 두 대회가 같다는 뜻은 아닙니다. "
+           "패치와 상대가 다른 영향은 구간에 들어 있지 않습니다.")
 st.caption("기준선 = 같은 대회 다른 팀 전체의 팀-세트당 픽률. 팀 픽률이 기준선보다 크게 높으면 그 팀의 선택, "
            "비슷하면 메타 영향으로 읽을 수 있습니다. 픽 순서는 팀의 몇 번째 픽(1~5)인지의 평균입니다.")
 st.dataframe(
     pd.DataFrame([{
         "챔피언": c,
-        f"LCK {team}": cell(L.get(c, z)["pick"], lck.games),
+        f"LCK {team}": cell_ci(L.get(c, z)["pick"], lck.games, "pick"),
+        f"월즈 {team}": cell_ci(W.get(c, z)["pick"], wld.games, "pick"),
+        "월즈 - LCK": diff_cell(gap(c, "pick"), c in pick_clear),
         "LCK 기준선": cell(LM.get(c, z)["pick"], lck_meta.games),
         "LCK 픽 순서": prio(lck_pr.get(c)),
-        f"월즈 {team}": cell(W.get(c, z)["pick"], wld.games),
         "월즈 기준선": cell(WM.get(c, z)["pick"], wld_meta.games),
         "월즈 픽 순서": prio(wld_pr.get(c)),
     } for c in picked[:top_n]]),
@@ -130,16 +167,18 @@ st.dataframe(
 
 # ---------------------------------------------------------------- 밴 표
 st.subheader("밴")
-b1, b2 = st.columns(2)
-for col, kind, title in ((b1, "ban", f"{team}이(가) 한 밴"), (b2, "banned_against", f"상대가 {team}을(를) 상대로 한 밴")):
+st.caption("같은 시리즈에서는 같은 밴이 되풀이되는 경향이 있어, 밴의 구간은 픽보다 넓게 잡았습니다.")
+for tab, kind in zip(st.tabs([f"{team}이(가) 한 밴", f"상대가 {team}을(를) 상대로 한 밴"]), ("ban", "banned_against")):
     champs = sorted({c for c, r in L.items() if r[kind]} | {c for c, r in W.items() if r[kind]},
                     key=lambda c: (-(L.get(c, z)[kind] / max(lck.games, 1) + W.get(c, z)[kind] / max(wld.games, 1)), c))
-    col.markdown(f"**{title}**")
-    col.dataframe(
+    clear = clear_champs(champs, kind)
+    tab.markdown(clear_note(champs, clear))
+    tab.dataframe(
         pd.DataFrame([{
             "챔피언": c,
-            "LCK": cell(L.get(c, z)[kind], lck.games),
-            "월즈": cell(W.get(c, z)[kind], wld.games),
+            "LCK": cell_ci(L.get(c, z)[kind], lck.games, kind),
+            "월즈": cell_ci(W.get(c, z)[kind], wld.games, kind),
+            "월즈 - LCK": diff_cell(gap(c, kind), c in clear),
             "월즈 기준선": cell(WM.get(c, z)[kind], wld_meta.games),
         } for c in champs[:top_n]]),
         hide_index=True, width="stretch", height=rows_height(min(top_n, len(champs))),
