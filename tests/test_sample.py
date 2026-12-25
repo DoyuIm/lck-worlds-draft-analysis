@@ -6,11 +6,13 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from src import app_data
+from src.aggregate import carryover
 from src.db import ROOT, connect
 from src.fearless import reuse_count
 from src.sample import TEAMS, fill_sample
 
-PAGES = ["app.py", *sorted(str(p.relative_to(ROOT)) for p in (ROOT / "pages").glob("*.py"))]
+# 첫 화면은 다른 화면으로 가는 링크가 있어 메뉴를 만드는 app.py로 연다.
+PAGES = ["app.py", *sorted(str(p.relative_to(ROOT)) for p in (ROOT / "pages").glob("[1-9]*.py"))]
 
 
 @pytest.fixture
@@ -71,9 +73,24 @@ def test_pages_run_on_sample_data(page, monkeypatch):
     assert len(at.dataframe) > 0
 
 
-def test_review_shows_scoreboard_for_every_player(monkeypatch):
+def test_home_shows_the_answer_and_every_page(conn, monkeypatch):
     monkeypatch.setenv("SAMPLE_DATA", "1")
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+    assert not at.exception
+    team = conn.execute("SELECT team_id FROM v_team_game WHERE league = 'Worlds' AND team_id IN "
+                        "(SELECT team_id FROM v_lck_team) ORDER BY team LIMIT 1").fetchone()[0]
+    co = carryover(conn, team, 10)
+    assert at.metric[0].value == f"{len(co['kept'])} / {len(co['kept']) + len(co['dropped'])}개"
+    assert any("실제 팀의 결과가 아닙니다" in c.value for c in at.caption)
+    # 메뉴와 화면 안내에 빠진 화면이 없다
+    menu, home = (ROOT / "app.py").read_text(), (ROOT / "pages/0_소개.py").read_text()
+    for page in PAGES[1:]:
+        assert page in menu and page in home
+
+
+def test_review_shows_scoreboard_for_every_player(monkeypatch):
+    monkeypatch.setenv("SAMPLE_DATA", "1")
+    at = AppTest.from_file(str(ROOT / "pages/1_경기_리뷰.py"), default_timeout=30).run()
     boards = [h.proto.body for h in at.get("html") if "class='panel'" in h.proto.body]
     assert len(boards) == len(at.dataframe[0].value)  # 세트마다 점수판 하나
     for board in boards:
